@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local dev media uploads
 .uploads/
+
+# local dev waitlist signups
+.waitlist/

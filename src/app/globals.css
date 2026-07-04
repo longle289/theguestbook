@@ -1,26 +1,61 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* "Editorial Keepsake" design tokens — see BUILD_PLAN.md.
+   Warm, restrained, premium: fine-stationery ink on paper-white, with
+   antique gold as the single accent. Gold is reserved for the signature
+   moment and key CTAs — never scattered. */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-ink: #1a1a17;
+  --color-bone: #fbfaf7;
+  --color-blush: #e8d6ce;
+  --color-sage: #a8b0a0;
+  --color-gold: #b8985a;
+  --color-stone: #8a857c;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #fbfaf7;
+  color: #1a1a17;
+}
+
+::selection {
+  background: #e8d6ce;
+}
+
+/* --- The morning-after reveal (homepage hero signature) ---------------- */
+/* Cards begin veiled (blurred, lifted) and settle into focus one by one —
+   the gallery unlocking the morning after. Rotation lives on the wrapper
+   so the animation only owns blur/opacity/translate. */
+
+@keyframes unveil {
+  from {
+    opacity: 0;
+    filter: blur(16px);
+    transform: translateY(18px) scale(0.97);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+.unveil {
+  opacity: 0;
+  animation: unveil 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--unveil-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unveil {
+    animation: none;
+    opacity: 1;
+  }
 }

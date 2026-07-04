@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { uploadQueue } from '@/lib/upload/uploader';
 import { useUploadQueue } from '@/lib/upload/useUploadQueue';
 
@@ -11,22 +11,26 @@ function formatBytes(n: number) {
 
 const KIND_ICON: Record<string, string> = { photo: '📷', video: '🎬', audio: '🎙️' };
 
+function subscribeOnline(cb: () => void) {
+  window.addEventListener('online', cb);
+  window.addEventListener('offline', cb);
+  return () => {
+    window.removeEventListener('online', cb);
+    window.removeEventListener('offline', cb);
+  };
+}
+
 export default function QueuePanel() {
   const items = useUploadQueue();
-  const [online, setOnline] = useState(true);
   const [flaky, setFlaky] = useState(false);
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true
+  );
 
   useEffect(() => {
     uploadQueue.init();
-    setOnline(navigator.onLine);
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
   }, []);
 
   const pending = items.filter((i) => i.status === 'queued' || i.status === 'uploading');

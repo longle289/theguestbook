@@ -10,12 +10,7 @@
 //  - A "flaky network" simulator randomly fails requests to prove the
 //    retry/resume path works.
 
-import {
-  uploadStore,
-  type QueuedUpload,
-  type UploadKind,
-  type UploadSession,
-} from './db';
+import { uploadStore, type QueuedUpload, type UploadKind } from './db';
 
 class FatalUploadError extends Error {}
 
