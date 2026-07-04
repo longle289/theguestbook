@@ -2,11 +2,12 @@ import Link from "next/link";
 
 const styles = {
   primary:
-    "bg-ink text-bone hover:bg-ink/85",
+    "bg-gradient-brand text-white shadow-lg shadow-gold/25 hover:opacity-90",
   gold:
-    "bg-gold text-bone hover:bg-gold/90",
+    "bg-gradient-brand text-white shadow-lg shadow-gold/25 hover:opacity-90",
+  dark: "bg-ink text-white hover:bg-ink/85",
   outline:
-    "border border-ink/20 text-ink hover:border-ink/40 hover:bg-ink/5",
+    "border border-ink/15 bg-white text-ink hover:border-ink/30 hover:bg-ink/5",
 } as const;
 
 export default function Button({
@@ -23,7 +24,7 @@ export default function Button({
   return (
     <Link
       href={href}
-      className={`inline-block rounded-full px-7 py-3 text-sm font-medium tracking-wide transition-colors ${styles[variant]} ${className}`}
+      className={`inline-block rounded-full px-7 py-3.5 text-sm font-semibold transition-all ${styles[variant]} ${className}`}
     >
       {children}
     </Link>

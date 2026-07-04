@@ -43,8 +43,8 @@ export default function AudioGuestbookPage() {
     <main>
       <section className="py-16 md:py-24">
         <Container className="max-w-3xl">
-          <p className="font-display text-lg italic text-gold">Audio guestbook</p>
-          <h1 className="mt-3 font-display text-5xl leading-[1.05] md:text-6xl">
+          <span className="inline-block rounded-full bg-blush px-4 py-1.5 text-sm font-semibold text-gold">🎙️ Audio guestbook</span>
+          <h1 className="mt-3 font-display font-bold tracking-tight text-5xl leading-[1.05] md:text-6xl">
             Hear their voices again — without hiring a $300 telephone.
           </h1>
           <p className="mt-6 text-lg leading-relaxed text-stone">
@@ -93,7 +93,7 @@ export default function AudioGuestbookPage() {
 
       <section className="border-t border-ink/10 py-16">
         <Container className="max-w-4xl">
-          <h2 className="font-display text-3xl md:text-4xl">
+          <h2 className="font-display font-bold tracking-tight text-3xl md:text-4xl">
             The Guestbook vs phone hire, at a glance
           </h2>
           <div className="mt-8 overflow-x-auto">
@@ -141,7 +141,7 @@ export default function AudioGuestbookPage() {
 
       <section className="py-16">
         <Container className="flex max-w-2xl flex-col items-center text-center">
-          <h2 className="font-display text-4xl">Launching soon across Australia</h2>
+          <h2 className="font-display font-bold tracking-tight text-4xl">Launching soon across Australia</h2>
           <p className="mt-3 max-w-md text-stone">
             Join the list for early access and founding-event pricing.
           </p>

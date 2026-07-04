@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 
-export default function WaitlistForm({ source = "site" }: { source?: string }) {
+export default function WaitlistForm({
+  source = "site",
+  onGradient = false,
+}: {
+  source?: string;
+  /** Set when the form sits on the brand gradient — swaps to an ink button. */
+  onGradient?: boolean;
+}) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
 
@@ -23,8 +30,8 @@ export default function WaitlistForm({ source = "site" }: { source?: string }) {
 
   if (state === "done") {
     return (
-      <p className="font-display text-xl italic text-ink">
-        You&apos;re on the list — we&apos;ll be in touch soon. ✳
+      <p className="font-display text-xl font-semibold">
+        🎉 You&apos;re on the list — we&apos;ll be in touch soon.
       </p>
     );
   }
@@ -37,17 +44,19 @@ export default function WaitlistForm({ source = "site" }: { source?: string }) {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="you@example.com"
-        className="flex-1 rounded-full border border-ink/15 bg-white px-5 py-3 text-sm outline-none transition-colors placeholder:text-stone/70 focus:border-gold"
+        className="flex-1 rounded-full border border-ink/10 bg-white px-5 py-3.5 text-sm shadow-sm outline-none transition-colors placeholder:text-stone/60 focus:border-gold"
       />
       <button
         type="submit"
         disabled={state === "busy"}
-        className="rounded-full bg-gold px-7 py-3 text-sm font-medium text-bone transition-colors hover:bg-gold/90 disabled:opacity-60"
+        className={`rounded-full px-7 py-3.5 text-sm font-semibold text-white shadow-lg transition-opacity hover:opacity-90 disabled:opacity-60 ${
+          onGradient ? "bg-ink shadow-ink/30" : "bg-gradient-brand shadow-gold/25"
+        }`}
       >
         {state === "busy" ? "Joining…" : "Get early access"}
       </button>
       {state === "error" && (
-        <p className="text-sm text-red-700 sm:self-center">
+        <p className="text-sm text-red-600 sm:self-center">
           Something went wrong — please try again.
         </p>
       )}

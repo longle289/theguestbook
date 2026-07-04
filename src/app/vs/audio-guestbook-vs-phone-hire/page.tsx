@@ -50,8 +50,8 @@ export default function VsPhoneHirePage() {
     <main>
       <section className="py-16 md:py-24">
         <Container className="max-w-3xl">
-          <p className="font-display text-lg italic text-gold">The comparison</p>
-          <h1 className="mt-3 font-display text-5xl leading-[1.05] md:text-6xl">
+          <span className="inline-block rounded-full bg-blush px-4 py-1.5 text-sm font-semibold text-gold">⚖️ The comparison</span>
+          <h1 className="mt-3 font-display font-bold tracking-tight text-5xl leading-[1.05] md:text-6xl">
             Audio guestbook app vs phone hire — what $300 actually buys.
           </h1>
           <p className="mt-6 text-lg leading-relaxed text-stone">
@@ -95,7 +95,7 @@ export default function VsPhoneHirePage() {
       <section className="border-t border-ink/10 py-16">
         <Container className="grid max-w-4xl gap-10 md:grid-cols-2">
           <div>
-            <h2 className="font-display text-2xl">When phone hire makes sense</h2>
+            <h2 className="font-display font-bold tracking-tight text-2xl">When phone hire makes sense</h2>
             <p className="mt-3 leading-relaxed text-stone">
               You love the retro handset as a styling piece, your venue has a
               perfect corner for it, and voice-only is genuinely all you want.
@@ -104,7 +104,7 @@ export default function VsPhoneHirePage() {
             </p>
           </div>
           <div>
-            <h2 className="font-display text-2xl">When The Guestbook wins</h2>
+            <h2 className="font-display font-bold tracking-tight text-2xl">When The Guestbook wins</h2>
             <p className="mt-3 leading-relaxed text-stone">
               You want photos and video as well as voices, named messages, no
               queue at a single handset, nothing to break or return — and
@@ -117,9 +117,9 @@ export default function VsPhoneHirePage() {
 
       <section className="border-t border-ink/10 py-16 text-center">
         <Container className="max-w-3xl">
-          <p className="font-display text-3xl leading-snug md:text-4xl">
-            Save the <span className="italic">$200+</span>. Spend it on the
-            honeymoon. <span className="text-gold">Keep every voice.</span>
+          <p className="font-display font-bold tracking-tight text-3xl leading-snug md:text-4xl">
+            Save the <span className="text-gradient">$200+</span>. Spend it on
+            the honeymoon. Keep every voice.
           </p>
           <div className="mt-8 flex justify-center gap-3">
             <Button href="/pricing" variant="gold">See pricing</Button>
@@ -134,7 +134,7 @@ export default function VsPhoneHirePage() {
 
       <section className="py-16">
         <Container className="flex max-w-2xl flex-col items-center text-center">
-          <h2 className="font-display text-4xl">Launching soon across Australia</h2>
+          <h2 className="font-display font-bold tracking-tight text-4xl">Launching soon across Australia</h2>
           <p className="mt-3 max-w-md text-stone">
             Early access + founding-event pricing for the list.
           </p>

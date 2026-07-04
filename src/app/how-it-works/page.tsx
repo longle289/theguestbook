@@ -57,8 +57,8 @@ export default function HowItWorksPage() {
     <main>
       <section className="py-16 md:py-20">
         <Container>
-          <p className="font-display text-lg italic text-gold">How it works</p>
-          <h1 className="mt-3 max-w-2xl font-display text-5xl leading-[1.05] md:text-6xl">
+          <span className="inline-block rounded-full bg-blush px-4 py-1.5 text-sm font-semibold text-gold">✨ How it works</span>
+          <h1 className="mt-3 max-w-2xl font-display font-bold tracking-tight text-5xl leading-[1.05] md:text-6xl">
             Effortless for guests. Unforgettable for you.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-stone">
@@ -72,13 +72,13 @@ export default function HowItWorksPage() {
         <section key={phase.label} className="border-t border-ink/10 py-16">
           <Container className="grid gap-10 md:grid-cols-3">
             <Reveal>
-              <p className="font-display text-3xl italic text-stone">{phase.label}</p>
+              <p className="font-display font-bold tracking-tight text-3xl text-gradient inline-block">{phase.label}</p>
             </Reveal>
             <div className="space-y-10 md:col-span-2">
               {phase.items.map((item, i) => (
                 <Reveal key={item.title} delay={i * 120}>
                   <h2 className="text-xl font-medium">
-                    <span className="mr-3 font-display text-gold">
+                    <span className="mr-3 font-display font-bold tracking-tight text-gold">
                       {String(pi * 2 + i + 1).padStart(2, "0")}
                     </span>
                     {item.title}
@@ -93,7 +93,7 @@ export default function HowItWorksPage() {
 
       <section className="border-t border-ink/10 py-20 text-center">
         <Container>
-          <h2 className="font-display text-4xl md:text-5xl">From $89, flat.</h2>
+          <h2 className="font-display font-bold tracking-tight text-4xl md:text-5xl">From $89, flat.</h2>
           <p className="mt-3 text-stone">One price per event — never per guest.</p>
           <div className="mt-8 flex justify-center gap-3">
             <Button href="/pricing" variant="gold">See pricing</Button>

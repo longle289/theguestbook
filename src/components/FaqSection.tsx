@@ -20,7 +20,7 @@ export default function FaqSection({ faqs, title = "Questions, answered" }: { fa
   return (
     <section className="py-16">
       <Container className="max-w-3xl">
-        <h2 className="font-display text-3xl md:text-4xl">{title}</h2>
+        <h2 className="font-display font-bold tracking-tight text-3xl md:text-4xl">{title}</h2>
         <dl className="mt-8 divide-y divide-ink/10">
           {faqs.map((f) => (
             <div key={f.q} className="py-5">

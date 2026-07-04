@@ -1,8 +1,16 @@
 # The Guestbook — Consolidated Build Plan
-*Derived from TheGuestbook_Build_Spec.md (2026-07-04) + planning decisions. This document records the deltas and decisions; the original spec remains the source for positioning, SEO targets, and design direction.*
+*Derived from TheGuestbook_Build_Spec.md (2026-07-04) + planning decisions. This document records the deltas and decisions; the original spec remains the source for positioning and SEO targets. The spec's design brief is superseded — see decision 0.*
 
 ## Locked decisions
 
+0. **Design direction (revised 2026-07-04, supersedes the spec's "Editorial
+   Keepsake" brief):** modern app-brand style à la lense.app — Bricolage
+   Grotesque display + Inter body, rose→amber "champagne" gradient accent
+   (deliberately not Lense purple), white canvas with pastel rose/peach
+   tints, rounded-3xl cards, pill buttons, badge/check pills. No serif or
+   italic editorial styling anywhere. The user explicitly rejected the
+   editorial look after seeing it built. Applies to everything: marketing,
+   host dashboard, guest capture UI, printable cards.
 1. **Video pipeline: Cloudflare Stream** — managed transcode + adaptive playback solves the iPhone-HEVC-won't-play-on-Android problem. Encoding is free; storage $5/1,000 min/month; delivery $1/1,000 min.
 2. **Stream lifecycle policy (day-one requirement):** when an event's hosted-gallery period ends, download final MP4s from Stream into R2 and delete the Stream copies. Long-term archives serve plain MP4 from R2 (zero egress). Prevents the only unbounded recurring cost.
 3. **Marketing-early build order:** priority SEO pages deploy with a waitlist while the product is built, so Google ages/indexes them months before launch.

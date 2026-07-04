@@ -2,6 +2,7 @@ import Link from "next/link";
 import Container from "@/components/Container";
 import Button from "@/components/Button";
 import Reveal from "@/components/Reveal";
+import RotatingWord from "@/components/RotatingWord";
 import WaitlistForm from "@/components/WaitlistForm";
 import { TIERS } from "@/lib/pricing";
 
@@ -10,18 +11,20 @@ import { TIERS } from "@/lib/pricing";
 function VoiceCard() {
   const bars = [8, 16, 24, 14, 28, 20, 32, 18, 26, 12, 22, 10];
   return (
-    <div className="rounded-2xl border border-ink/10 bg-white p-5 shadow-[0_12px_40px_-18px_rgba(26,26,23,0.25)]">
-      <p className="text-xs uppercase tracking-[0.18em] text-stone">Voice message</p>
+    <div className="rounded-3xl border border-ink/5 bg-white p-5 shadow-[0_16px_50px_-20px_rgba(23,22,28,0.25)]">
+      <span className="inline-block rounded-full bg-blush px-3 py-1 text-xs font-semibold text-gold">
+        🎙️ Voice message
+      </span>
       <div className="mt-4 flex h-10 items-end gap-1">
         {bars.map((h, i) => (
           <span
             key={i}
-            className={`w-1.5 rounded-full ${i < 7 ? "bg-gold" : "bg-blush"}`}
+            className={`w-1.5 rounded-full ${i < 7 ? "bg-gradient-brand" : "bg-blush"}`}
             style={{ height: `${h * 3}%` }}
           />
         ))}
       </div>
-      <p className="mt-4 font-display text-lg italic">&ldquo;To Sarah &amp; Tom…&rdquo;</p>
+      <p className="mt-4 font-display text-lg font-semibold">&ldquo;To Sarah &amp; Tom…&rdquo;</p>
       <p className="mt-1 text-xs text-stone">Aunty May · 0:37</p>
     </div>
   );
@@ -29,10 +32,10 @@ function VoiceCard() {
 
 function PhotoCard() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-[0_12px_40px_-18px_rgba(26,26,23,0.25)]">
-      <div className="aspect-[4/3] bg-[radial-gradient(120%_120%_at_20%_10%,#e8d6ce_0%,#a8b0a0_75%,#8a857c_100%)]" />
+    <div className="overflow-hidden rounded-3xl border border-ink/5 bg-white shadow-[0_16px_50px_-20px_rgba(23,22,28,0.25)]">
+      <div className="aspect-[4/3] bg-[radial-gradient(120%_120%_at_20%_10%,#fdeaf2_0%,#f9b8d0_60%,#f59e0b_130%)]" />
       <div className="flex items-center justify-between px-4 py-3">
-        <p className="text-xs text-stone">Golden hour on the lawn</p>
+        <p className="text-xs font-medium">📷 Golden hour on the lawn</p>
         <p className="text-xs text-stone">9:42pm</p>
       </div>
     </div>
@@ -41,14 +44,14 @@ function PhotoCard() {
 
 function VideoCard() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-[0_12px_40px_-18px_rgba(26,26,23,0.25)]">
-      <div className="relative aspect-video bg-[linear-gradient(135deg,#1a1a17_0%,#8a857c_120%)]">
-        <span className="absolute inset-0 m-auto flex h-11 w-11 items-center justify-center rounded-full bg-bone/90 text-ink">
+    <div className="overflow-hidden rounded-3xl border border-ink/5 bg-white shadow-[0_16px_50px_-20px_rgba(23,22,28,0.25)]">
+      <div className="relative aspect-video bg-[linear-gradient(135deg,#17161c_0%,#5b4a6b_120%)]">
+        <span className="bg-gradient-brand absolute inset-0 m-auto flex h-11 w-11 items-center justify-center rounded-full text-white shadow-lg">
           ▶
         </span>
       </div>
       <div className="px-4 py-3">
-        <p className="text-xs text-stone">The best man&apos;s 15 seconds · 11:04pm</p>
+        <p className="text-xs font-medium">🎬 The best man&apos;s 15 seconds · 11:04pm</p>
       </div>
     </div>
   );
@@ -56,11 +59,11 @@ function VideoCard() {
 
 function NoteCard() {
   return (
-    <div className="rounded-2xl border border-gold/40 bg-bone p-5 shadow-[0_12px_40px_-18px_rgba(184,152,90,0.4)]">
-      <p className="font-display text-xl italic leading-snug">
-        No peeking until morning —<br />it&apos;s worth the wait.
+    <div className="rounded-3xl bg-ink p-5 text-white shadow-[0_16px_50px_-20px_rgba(23,22,28,0.5)]">
+      <p className="font-display text-xl font-semibold leading-snug">
+        No peeking until morning — it&apos;s worth the wait. 🌙
       </p>
-      <p className="mt-3 text-xs uppercase tracking-[0.18em] text-gold">
+      <p className="text-gradient mt-3 text-xs font-bold uppercase tracking-wide">
         Gallery reveals 7:00am
       </p>
     </div>
@@ -86,21 +89,56 @@ function RevealHero() {
   );
 }
 
+function Sprinkles() {
+  const dots = [
+    { top: "8%", left: "4%", w: 70, h: 22, bg: "#fdeaf2", r: "-20deg" },
+    { top: "20%", left: "92%", w: 56, h: 18, bg: "#fff1e2", r: "30deg" },
+    { top: "70%", left: "2%", w: 48, h: 16, bg: "#fff1e2", r: "15deg" },
+    { top: "85%", left: "88%", w: 76, h: 24, bg: "#fdeaf2", r: "-25deg" },
+    { top: "45%", left: "96%", w: 36, h: 12, bg: "#fdeaf2", r: "60deg" },
+    { top: "5%", left: "55%", w: 44, h: 14, bg: "#fff1e2", r: "45deg" },
+  ];
+  return (
+    <div aria-hidden className="absolute inset-0 overflow-hidden">
+      {dots.map((d, i) => (
+        <span
+          key={i}
+          className="sprinkle"
+          style={{
+            top: d.top,
+            left: d.left,
+            width: d.w,
+            height: d.h,
+            background: d.bg,
+            transform: `rotate(${d.r})`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /* ----------------------------------------------------------------------- */
+
+const checks = [
+  "No app downloads for guests",
+  "Photos, videos & voice messages",
+  "Revealed the morning after",
+];
 
 const steps = [
   {
-    n: "01",
+    n: "1",
     title: "Create your event",
     body: "Set the date, the names, and the reveal time. We generate your QR code and beautifully designed table cards, ready to print.",
   },
   {
-    n: "02",
+    n: "2",
     title: "Guests scan & leave a memory",
     body: "No app, no sign-up. The camera opens in their browser — a photo, a 15-second video, or a voice message, in three taps.",
   },
   {
-    n: "03",
+    n: "3",
     title: "The morning-after reveal",
     body: "While you sleep, everything gathers in one place. You wake up to every voice, face and moment from the night before.",
   },
@@ -110,26 +148,41 @@ export default function Home() {
   return (
     <main>
       {/* Hero */}
-      <section className="overflow-hidden py-16 md:py-24">
-        <Container className="grid items-center gap-14 md:grid-cols-2">
+      <section className="relative overflow-hidden py-16 md:py-24">
+        <Sprinkles />
+        <Container className="relative grid items-center gap-14 lg:grid-cols-2">
           <div>
-            <p className="font-display text-lg italic text-gold">
-              For weddings, and every gathering worth keeping
-            </p>
-            <h1 className="mt-4 font-display text-5xl leading-[1.05] tracking-tight md:text-6xl">
-              The classic guestbook, reinvented.
+            <span className="inline-flex items-center gap-2 rounded-full border border-gold/25 bg-white px-4 py-1.5 text-sm font-medium shadow-sm">
+              New ✨ <span className="text-gradient font-semibold">The morning-after reveal</span>
+            </span>
+            <h1 className="mt-6 font-display text-5xl font-bold leading-[1.05] tracking-tight md:text-6xl">
+              The digital guestbook for{" "}
+              <RotatingWord
+                words={["weddings", "birthdays", "engagements", "baby showers", "every event"]}
+              />
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-stone">
-              Guests scan a QR code — no app to download — and leave photos,
-              videos and voice messages. Everything is revealed the morning
-              after, and kept forever.
+              Guests scan a QR code and leave photos, videos and voice
+              messages. Everything is revealed the morning after — and kept
+              forever.
             </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Button href="/#waitlist" variant="gold">Get early access</Button>
+            <ul className="mt-7 space-y-2.5">
+              {checks.map((c) => (
+                <li key={c} className="flex items-center gap-2.5 text-sm font-medium">
+                  <span className="bg-gradient-brand flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] text-white">
+                    ✓
+                  </span>
+                  {c}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Button href="/#waitlist">Get early access →</Button>
               <Button href="/how-it-works" variant="outline">How it works</Button>
             </div>
             <p className="mt-6 text-sm text-stone">
-              From $89 per event — not per guest. No phone to hire, nothing to return.
+              <span className="text-gold">★★★★★</span> From $89 per event — not
+              per guest. No phone to hire, nothing to return.
             </p>
           </div>
           <RevealHero />
@@ -137,20 +190,24 @@ export default function Home() {
       </section>
 
       {/* How it works */}
-      <section className="border-t border-ink/10 py-20">
+      <section className="bg-blush/40 py-20">
         <Container>
           <Reveal>
-            <h2 className="font-display text-4xl md:text-5xl">
-              Three taps for them.<br />
-              <span className="italic text-stone">A lifetime for you.</span>
+            <h2 className="font-display text-4xl font-bold tracking-tight md:text-5xl">
+              Three taps for them.{" "}
+              <span className="text-gradient">A lifetime for you.</span>
             </h2>
           </Reveal>
-          <div className="mt-12 grid gap-10 md:grid-cols-3">
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
             {steps.map((s, i) => (
               <Reveal key={s.n} delay={i * 150}>
-                <p className="font-display text-lg text-gold">{s.n}</p>
-                <h3 className="mt-2 text-lg font-medium">{s.title}</h3>
-                <p className="mt-2 leading-relaxed text-stone">{s.body}</p>
+                <div className="h-full rounded-3xl border border-ink/5 bg-white p-7 shadow-sm">
+                  <span className="bg-gradient-brand flex h-9 w-9 items-center justify-center rounded-full font-display text-sm font-bold text-white">
+                    {s.n}
+                  </span>
+                  <h3 className="mt-4 font-display text-lg font-semibold">{s.title}</h3>
+                  <p className="mt-2 leading-relaxed text-stone">{s.body}</p>
+                </div>
               </Reveal>
             ))}
           </div>
@@ -158,17 +215,15 @@ export default function Home() {
       </section>
 
       {/* Price wedge */}
-      <section className="border-t border-ink/10 py-20">
+      <section className="py-20">
         <Container className="max-w-4xl text-center">
           <Reveal>
-            <p className="font-display text-3xl leading-snug md:text-5xl">
+            <p className="font-display text-3xl font-bold leading-snug tracking-tight md:text-5xl">
               Hiring an audio guestbook phone costs{" "}
-              <span className="italic text-stone">$300 or more</span> — for
-              voices only, on a telephone you give back.
-            </p>
-            <p className="mt-6 font-display text-3xl md:text-5xl">
-              The Guestbook is <span className="text-gold">$89</span>, adds
-              photos and video, and is yours to keep.
+              <span className="text-stone line-through decoration-gold/60">$300+</span>
+              <br />
+              The Guestbook is <span className="text-gradient">$89</span> — with
+              photos and video included.
             </p>
             <div className="mt-9">
               <Button href="/vs/audio-guestbook-vs-phone-hire" variant="outline">
@@ -180,10 +235,10 @@ export default function Home() {
       </section>
 
       {/* Pricing teaser */}
-      <section className="border-t border-ink/10 py-20">
+      <section className="bg-sage/40 py-20">
         <Container>
           <Reveal>
-            <h2 className="font-display text-4xl md:text-5xl">
+            <h2 className="font-display text-4xl font-bold tracking-tight md:text-5xl">
               One flat price per event.
             </h2>
             <p className="mt-3 text-stone">
@@ -194,14 +249,14 @@ export default function Home() {
             {TIERS.map((t, i) => (
               <Reveal key={t.name} delay={i * 100}>
                 <div
-                  className={`h-full rounded-2xl border p-6 ${
+                  className={`h-full rounded-3xl bg-white p-6 ${
                     t.highlight
-                      ? "border-gold bg-white shadow-[0_16px_50px_-24px_rgba(184,152,90,0.5)]"
-                      : "border-ink/10 bg-white"
+                      ? "border-2 border-gold shadow-[0_20px_60px_-24px_rgba(232,70,124,0.45)]"
+                      : "border border-ink/5 shadow-sm"
                   }`}
                 >
-                  <p className="font-medium">{t.name}</p>
-                  <p className="mt-2 font-display text-4xl">
+                  <p className="font-semibold">{t.name}</p>
+                  <p className="mt-2 font-display text-4xl font-bold">
                     {t.price === 0 ? "Free" : `$${t.price}`}
                   </p>
                   <p className="mt-2 text-sm text-stone">{t.blurb}</p>
@@ -210,7 +265,7 @@ export default function Home() {
             ))}
           </div>
           <div className="mt-8">
-            <Link href="/pricing" className="text-sm underline underline-offset-4 hover:text-gold">
+            <Link href="/pricing" className="text-sm font-semibold underline underline-offset-4 hover:text-gold">
               Full pricing details →
             </Link>
           </div>
@@ -218,19 +273,23 @@ export default function Home() {
       </section>
 
       {/* Waitlist */}
-      <section id="waitlist" className="border-t border-ink/10 py-24">
-        <Container className="max-w-2xl text-center">
+      <section id="waitlist" className="py-24">
+        <Container className="max-w-3xl">
           <Reveal>
-            <p className="font-display text-lg italic text-gold">Launching soon, Australia-wide</p>
-            <h2 className="mt-3 font-display text-4xl md:text-5xl">
-              Be first through the door.
-            </h2>
-            <p className="mx-auto mt-4 max-w-md text-stone">
-              Join the list for early access and founding-event pricing.
-              We&apos;ll only email you about the launch.
-            </p>
-            <div className="mt-8 flex justify-center">
-              <WaitlistForm source="homepage" />
+            <div className="bg-gradient-brand rounded-[2.5rem] p-10 text-center text-white md:p-14">
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-90">
+                Launching soon, Australia-wide
+              </p>
+              <h2 className="mt-3 font-display text-4xl font-bold md:text-5xl">
+                Be first through the door.
+              </h2>
+              <p className="mx-auto mt-4 max-w-md opacity-90">
+                Join the list for early access and founding-event pricing.
+                We&apos;ll only email you about the launch.
+              </p>
+              <div className="mt-8 flex justify-center">
+                <WaitlistForm source="homepage" onGradient />
+              </div>
             </div>
           </Reveal>
         </Container>

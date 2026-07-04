@@ -1,29 +1,52 @@
 @import "tailwindcss";
 
-/* "Editorial Keepsake" design tokens — see BUILD_PLAN.md.
-   Warm, restrained, premium: fine-stationery ink on paper-white, with
-   antique gold as the single accent. Gold is reserved for the signature
-   moment and key CTAs — never scattered. */
+/* Modern app-brand design system (lense.app-inspired, per user direction).
+   Bold grotesque display, pill buttons, one signature gradient.
+   Palette: white canvas, near-black ink, rose→amber "champagne" gradient
+   accent (deliberately not Lense purple). Token names kept from v1 so
+   existing utility usage keeps working:
+     gold  → accent rose   blush → rose tint   sage → peach tint */
 
 @theme inline {
-  --color-ink: #1a1a17;
-  --color-bone: #fbfaf7;
-  --color-blush: #e8d6ce;
-  --color-sage: #a8b0a0;
-  --color-gold: #b8985a;
-  --color-stone: #8a857c;
+  --color-ink: #17161c;
+  --color-bone: #fdfdfe;
+  --color-blush: #fdeaf2;
+  --color-sage: #fff1e2;
+  --color-gold: #e8467c;
+  --color-amber-pop: #f59e0b;
+  --color-stone: #6b6771;
 
-  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
   --font-body: var(--font-inter), system-ui, sans-serif;
 }
 
 body {
-  background: #fbfaf7;
-  color: #1a1a17;
+  background: #fdfdfe;
+  color: #17161c;
 }
 
 ::selection {
-  background: #e8d6ce;
+  background: #fdeaf2;
+}
+
+/* Signature gradient */
+.text-gradient {
+  background: linear-gradient(92deg, #e8467c 10%, #f59e0b 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-gradient-brand {
+  background: linear-gradient(92deg, #e8467c 0%, #f0653f 55%, #f59e0b 100%);
+}
+
+/* Decorative pastel sprinkles (hero background) */
+.sprinkle {
+  position: absolute;
+  border-radius: 999px;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 /* --- The morning-after reveal (homepage hero signature) ---------------- */
@@ -53,8 +76,26 @@ body {
   animation-delay: var(--unveil-delay, 0ms);
 }
 
+/* Rotating word in the hero headline */
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.word-in {
+  display: inline-block;
+  animation: word-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .unveil {
+  .unveil,
+  .word-in {
     animation: none;
     opacity: 1;
   }

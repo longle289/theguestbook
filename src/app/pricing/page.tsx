@@ -40,8 +40,8 @@ export default function PricingPage() {
     <main>
       <section className="py-16 md:py-20">
         <Container>
-          <p className="font-display text-lg italic text-gold">Pricing</p>
-          <h1 className="mt-3 max-w-2xl font-display text-5xl leading-[1.05] md:text-6xl">
+          <span className="inline-block rounded-full bg-blush px-4 py-1.5 text-sm font-semibold text-gold">💸 Pricing</span>
+          <h1 className="mt-3 max-w-2xl font-display font-bold tracking-tight text-5xl leading-[1.05] md:text-6xl">
             One flat price per event. Never per guest.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-stone">
@@ -58,7 +58,7 @@ export default function PricingPage() {
               key={t.name}
               className={`flex h-full flex-col rounded-2xl border p-7 ${
                 t.highlight
-                  ? "border-gold bg-white shadow-[0_16px_50px_-24px_rgba(184,152,90,0.5)]"
+                  ? "border-2 border-gold bg-white shadow-[0_20px_60px_-24px_rgba(232,70,124,0.45)]"
                   : "border-ink/10 bg-white"
               }`}
             >
@@ -68,7 +68,7 @@ export default function PricingPage() {
                 </p>
               )}
               <h2 className="text-lg font-medium">{t.name}</h2>
-              <p className="mt-3 font-display text-5xl">
+              <p className="mt-3 font-display font-bold tracking-tight text-5xl">
                 {t.price === 0 ? "Free" : `$${t.price}`}
               </p>
               <p className="mt-1 text-xs text-stone">
@@ -78,7 +78,7 @@ export default function PricingPage() {
               <ul className="mt-5 flex-1 space-y-2.5 text-sm">
                 {t.features.map((f) => (
                   <li key={f} className="flex gap-2">
-                    <span className="text-gold">✳</span>
+                    <span className="text-gold">✓</span>
                     <span>{f}</span>
                   </li>
                 ))}
@@ -99,9 +99,9 @@ export default function PricingPage() {
 
       <section className="py-12">
         <Container className="max-w-3xl rounded-2xl border border-ink/10 bg-white p-8 text-center">
-          <p className="font-display text-2xl md:text-3xl">
+          <p className="font-display font-bold tracking-tight text-2xl md:text-3xl">
             Even our top tier is{" "}
-            <span className="italic">less than a night&apos;s phone hire</span> —
+            <span className="text-gradient">less than a night&apos;s phone hire</span> —
             and there&apos;s nothing to pick up, plug in, or post back.
           </p>
           <div className="mt-6">
@@ -116,7 +116,7 @@ export default function PricingPage() {
 
       <section className="py-16">
         <Container className="flex max-w-2xl flex-col items-center text-center">
-          <h2 className="font-display text-4xl">Founding-event pricing</h2>
+          <h2 className="font-display font-bold tracking-tight text-4xl">Founding-event pricing</h2>
           <p className="mt-3 max-w-md text-stone">
             Early-access couples lock in launch pricing for their event.
           </p>

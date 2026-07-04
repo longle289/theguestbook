@@ -43,8 +43,8 @@ export default function VideoGuestbookPage() {
     <main>
       <section className="py-16 md:py-24">
         <Container className="max-w-3xl">
-          <p className="font-display text-lg italic text-gold">Video guest book</p>
-          <h1 className="mt-3 font-display text-5xl leading-[1.05] md:text-6xl">
+          <span className="inline-block rounded-full bg-blush px-4 py-1.5 text-sm font-semibold text-gold">🎬 Video guest book</span>
+          <h1 className="mt-3 font-display font-bold tracking-tight text-5xl leading-[1.05] md:text-6xl">
             The guestbook you can watch.
           </h1>
           <p className="mt-6 text-lg leading-relaxed text-stone">
@@ -92,9 +92,9 @@ export default function VideoGuestbookPage() {
 
       <section className="border-t border-ink/10 py-16">
         <Container className="max-w-3xl text-center">
-          <p className="font-display text-3xl leading-snug md:text-4xl">
+          <p className="font-display font-bold tracking-tight text-3xl leading-snug md:text-4xl">
             Wedding videographers film the couple.{" "}
-            <span className="italic text-stone">
+            <span className="text-gradient">
               The video guest book films everyone else
             </span>{" "}
             — the people you invited because they matter.
@@ -106,7 +106,7 @@ export default function VideoGuestbookPage() {
 
       <section className="py-16">
         <Container className="flex max-w-2xl flex-col items-center text-center">
-          <h2 className="font-display text-4xl">Launching soon across Australia</h2>
+          <h2 className="font-display font-bold tracking-tight text-4xl">Launching soon across Australia</h2>
           <p className="mt-3 max-w-md text-stone">
             Join the list for early access and founding-event pricing.
           </p>
