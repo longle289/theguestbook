@@ -34,7 +34,7 @@ const faqs = [
   },
   {
     q: "How much does a video guest book cost?",
-    a: "Video is included in our Premium tier at $149 flat per event — alongside unlimited photos and voice messages. Compare that with hiring a videographer for guest messages, or a $300+ audio-only phone hire.",
+    a: "Video is included in our Premium tier at $149 flat per event — alongside unlimited photos and voice messages, no matter how many guests contribute.",
   },
 ];
 

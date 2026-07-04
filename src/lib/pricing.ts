@@ -21,7 +21,7 @@ export const TIERS: Tier[] = [
   {
     name: "Standard",
     price: 89,
-    blurb: "The audio guestbook, without the $300 phone hire.",
+    blurb: "Every photo and voice message from every guest.",
     features: [
       "Unlimited photos",
       "Unlimited voice messages",

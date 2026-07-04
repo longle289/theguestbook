@@ -25,11 +25,12 @@ export default function SiteFooter() {
           </ul>
         </div>
         <div className="space-y-2">
-          <p className="font-semibold text-ink">Compare</p>
+          <p className="font-semibold text-ink">Get in touch</p>
           <ul className="space-y-1.5">
+            <li>hello@theguestbook.com.au</li>
             <li>
-              <Link href="/vs/audio-guestbook-vs-phone-hire" className="hover:text-ink">
-                Audio guestbook app vs phone hire
+              <Link href="/#waitlist" className="hover:text-ink">
+                Join the early-access list
               </Link>
             </li>
           </ul>

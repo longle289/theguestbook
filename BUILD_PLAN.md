@@ -11,6 +11,15 @@
    italic editorial styling anywhere. The user explicitly rejected the
    editorial look after seeing it built. Applies to everything: marketing,
    host dashboard, guest capture UI, printable cards.
+0b. **Positioning (revised 2026-07-04):** do NOT anchor the brand against
+   audio-guestbook phone hire / "$300+" comparisons — the user's generation
+   (current wedding cohort) doesn't know or use those services. Brand
+   surfaces position against what buyers actually experience: memories
+   scattered across 100 camera rolls, the group-chat photo beg, dead
+   hashtags, unused shared albums, disposable cameras on tables. The
+   /vs/audio-guestbook-vs-phone-hire page is retained ONLY as a
+   search-interception asset (unlinked from brand surfaces; reached via
+   search by people already comparing phone hire).
 1. **Video pipeline: Cloudflare Stream** — managed transcode + adaptive playback solves the iPhone-HEVC-won't-play-on-Android problem. Encoding is free; storage $5/1,000 min/month; delivery $1/1,000 min.
 2. **Stream lifecycle policy (day-one requirement):** when an event's hosted-gallery period ends, download final MP4s from Stream into R2 and delete the Stream copies. Long-term archives serve plain MP4 from R2 (zero egress). Prevents the only unbounded recurring cost.
 3. **Marketing-early build order:** priority SEO pages deploy with a waitlist while the product is built, so Google ages/indexes them months before launch.

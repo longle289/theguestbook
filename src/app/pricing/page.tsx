@@ -8,7 +8,7 @@ import { TIERS } from "@/lib/pricing";
 export const metadata: Metadata = {
   title: "Pricing — One Flat Price Per Event",
   description:
-    "The Guestbook costs from $89 per event — never per guest. Photos, videos and voice messages from every guest, compared to $300+ to hire an audio guestbook phone.",
+    "The Guestbook costs from $89 per event — never per guest. Every photo, video and voice message from your event, gathered in one private gallery and revealed the morning after.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -18,8 +18,8 @@ const faqs = [
     a: "Yes. Every tier is a single flat price per event, no matter how many guests contribute. Per-guest pricing punishes you for having a big celebration — we don't do it.",
   },
   {
-    q: "How does this compare to hiring an audio guestbook phone?",
-    a: "Physical phone hire in Australia typically costs $300–$450 for a single night, records voice only, and the phone goes back the next day. The Guestbook starts at $89, adds photos and video, and your gallery is yours to keep and download.",
+    q: "What does The Guestbook replace?",
+    a: "The disposable cameras on every table, the photo-sharing app only half your guests set up, and the week you'd spend chasing photos in the group chat afterwards. One QR code collects photos, videos and voice messages from everyone — automatically, in one private gallery.",
   },
   {
     q: "Can I pay with Afterpay?",
@@ -100,13 +100,13 @@ export default function PricingPage() {
       <section className="py-12">
         <Container className="max-w-3xl rounded-2xl border border-ink/10 bg-white p-8 text-center">
           <p className="font-display font-bold tracking-tight text-2xl md:text-3xl">
-            Even our top tier is{" "}
-            <span className="text-gradient">less than a night&apos;s phone hire</span> —
-            and there&apos;s nothing to pick up, plug in, or post back.
+            Less than a round of{" "}
+            <span className="text-gradient">disposable cameras</span> for your
+            tables — with video and voices too, and nothing to develop.
           </p>
           <div className="mt-6">
-            <Button href="/vs/audio-guestbook-vs-phone-hire" variant="outline">
-              Compare with phone hire
+            <Button href="/how-it-works" variant="outline">
+              See how it works
             </Button>
           </div>
         </Container>

@@ -181,8 +181,8 @@ export default function Home() {
               <Button href="/how-it-works" variant="outline">How it works</Button>
             </div>
             <p className="mt-6 text-sm text-stone">
-              <span className="text-gold">★★★★★</span> From $89 per event — not
-              per guest. No phone to hire, nothing to return.
+              <span className="text-gold">★★★★★</span> From $89 flat per event —
+              not per guest. Nothing for anyone to download.
             </p>
           </div>
           <RevealHero />
@@ -214,20 +214,23 @@ export default function Home() {
         </Container>
       </section>
 
-      {/* Price wedge */}
+      {/* The problem — scattered memories */}
       <section className="py-20">
         <Container className="max-w-4xl text-center">
           <Reveal>
             <p className="font-display text-3xl font-bold leading-snug tracking-tight md:text-5xl">
-              Hiring an audio guestbook phone costs{" "}
-              <span className="text-stone line-through decoration-gold/60">$300+</span>
-              <br />
-              The Guestbook is <span className="text-gradient">$89</span> — with
-              photos and video included.
+              Your photographer can&apos;t be everywhere. The best moments end
+              up <span className="text-gradient">trapped in 100 camera rolls.</span>
+            </p>
+            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-stone">
+              The group-chat beg for photos. The hashtag nobody used. The
+              shared album half your guests never opened. One QR code replaces
+              all of it — every photo, video and voice message lands in your
+              private gallery automatically, and reveals the morning after.
             </p>
             <div className="mt-9">
-              <Button href="/vs/audio-guestbook-vs-phone-hire" variant="outline">
-                See the full comparison
+              <Button href="/how-it-works" variant="outline">
+                See how it works
               </Button>
             </div>
           </Reveal>

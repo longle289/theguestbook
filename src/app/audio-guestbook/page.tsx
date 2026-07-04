@@ -5,20 +5,20 @@ import FaqSection from "@/components/FaqSection";
 import WaitlistForm from "@/components/WaitlistForm";
 
 export const metadata: Metadata = {
-  title: "Audio Guestbook Australia — From $89, No Phone Hire",
+  title: "Audio Guestbook Australia — Voice Messages via QR Code, From $89",
   description:
-    "An audio guestbook without the $300+ phone hire. Guests scan a QR code and leave voice messages from their own phones — plus photos and video. Flat price per event, kept forever.",
+    "An audio guestbook your guests already know how to use: scan a QR code, leave a voice message — plus photos and video from the same code. Flat price per event, kept forever.",
   alternates: { canonical: "/audio-guestbook" },
 };
 
 const faqs = [
   {
     q: "What is an audio guestbook?",
-    a: "An audio guestbook lets your wedding or event guests leave recorded voice messages instead of (or as well as) writing in a paper guestbook. Traditionally that meant hiring a retro telephone for the night; The Guestbook does it through a QR code and each guest's own phone — no hardware, no hire fees.",
+    a: "An audio guestbook lets your wedding or event guests leave recorded voice messages instead of (or as well as) writing in a paper guestbook. With The Guestbook, guests scan a QR code on your table cards and record straight from their own phone — no hardware at the venue, nothing to set up.",
   },
   {
     q: "How much does an audio guestbook cost in Australia?",
-    a: "Hiring a physical audio guestbook phone typically costs $300–$450 for one event in Australia. The Guestbook starts at $89 per event, which includes unlimited voice messages and unlimited photos, with video available on Premium.",
+    a: "The Guestbook starts at $89 flat per event, which includes unlimited voice messages and unlimited photos from every guest, with video available on Premium. One price no matter how many guests contribute.",
   },
   {
     q: "Do guests need to download an app?",
@@ -45,20 +45,18 @@ export default function AudioGuestbookPage() {
         <Container className="max-w-3xl">
           <span className="inline-block rounded-full bg-blush px-4 py-1.5 text-sm font-semibold text-gold">🎙️ Audio guestbook</span>
           <h1 className="mt-3 font-display font-bold tracking-tight text-5xl leading-[1.05] md:text-6xl">
-            Hear their voices again — without hiring a $300 telephone.
+            Photos show you the day. Voices bring back the people.
           </h1>
           <p className="mt-6 text-lg leading-relaxed text-stone">
-            The audio guestbook is the most loved wedding trend in years, and
-            for good reason: months later, it&apos;s the voices you go back to.
-            But renting a retro phone for one night costs more than your cake.
-            The Guestbook gives you unlimited voice messages through a QR code
-            your guests scan with their own phones — from $89, flat.
+            A wedding album shows you how it looked. An audio guestbook lets
+            you hear it — the laugh mid-toast, the advice from your nan, the
+            best mate who got emotional at 11pm. Guests scan a QR code on
+            their table and leave a voice message from their own phone. Sixty
+            seconds each, named, kept forever — from $89, flat.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <Button href="/#waitlist" variant="gold">Get early access</Button>
-            <Button href="/vs/audio-guestbook-vs-phone-hire" variant="outline">
-              Compare with phone hire
-            </Button>
+            <Button href="/how-it-works" variant="outline">How it works</Button>
           </div>
         </Container>
       </section>
@@ -70,7 +68,7 @@ export default function AudioGuestbookPage() {
             <p className="mt-2 leading-relaxed text-stone">
               Guests scan, see your names, and tap record. A warm prompt —
               &ldquo;Say something to Sarah &amp; Tom&rdquo; — and sixty seconds
-              to fill. No queue at a telephone table.
+              to fill — from their seat, whenever the moment strikes.
             </p>
           </div>
           <div>
@@ -92,48 +90,18 @@ export default function AudioGuestbookPage() {
       </section>
 
       <section className="border-t border-ink/10 py-16">
-        <Container className="max-w-4xl">
-          <h2 className="font-display font-bold tracking-tight text-3xl md:text-4xl">
-            The Guestbook vs phone hire, at a glance
-          </h2>
-          <div className="mt-8 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-ink/15 text-stone">
-                  <th className="py-3 pr-4 font-normal"></th>
-                  <th className="py-3 pr-4 font-medium text-ink">The Guestbook</th>
-                  <th className="py-3 font-normal">Audio phone hire</th>
-                </tr>
-              </thead>
-              <tbody className="[&_td]:py-3 [&_td]:pr-4 [&_tr]:border-b [&_tr]:border-ink/10">
-                <tr>
-                  <td className="text-stone">Price</td>
-                  <td className="font-medium">From $89, flat</td>
-                  <td>$300–$450 per night</td>
-                </tr>
-                <tr>
-                  <td className="text-stone">Voice messages</td>
-                  <td className="font-medium">Unlimited, named</td>
-                  <td>Yes, anonymous unless they say so</td>
-                </tr>
-                <tr>
-                  <td className="text-stone">Photos &amp; video</td>
-                  <td className="font-medium">Included</td>
-                  <td>—</td>
-                </tr>
-                <tr>
-                  <td className="text-stone">Setup</td>
-                  <td className="font-medium">Print a card</td>
-                  <td>Delivery, power point, pickup/return</td>
-                </tr>
-                <tr>
-                  <td className="text-stone">Afterwards</td>
-                  <td className="font-medium">Private gallery + download, yours forever</td>
-                  <td>Files emailed; phone goes back</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <Container className="max-w-3xl text-center">
+          <p className="font-display font-bold tracking-tight text-3xl leading-snug md:text-4xl">
+            On your first anniversary, you won&apos;t re-read the guestbook.
+            You&apos;ll <span className="text-gradient">press play</span>.
+          </p>
+          <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-stone">
+            Every message arrives at the morning-after reveal as a playable
+            card with the guest&apos;s name — and the full set is yours to
+            download in full quality, forever. The whole room can record at
+            once — even the shy ones, who&apos;d rather whisper something
+            lovely from their seat than perform it in front of a crowd.
+          </p>
         </Container>
       </section>
 
