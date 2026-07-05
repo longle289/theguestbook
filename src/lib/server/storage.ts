@@ -18,7 +18,7 @@ import {
   CompleteMultipartUploadCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { mkdir, writeFile, readFile, readdir, rm } from 'fs/promises';
+import { appendFile, mkdir, writeFile, readFile, readdir, rm } from 'fs/promises';
 import path from 'path';
 import { randomUUID } from 'crypto';
 
@@ -140,12 +140,40 @@ export async function writeLocalPart(
   await writeFile(path.join(dir, String(partNumber).padStart(5, '0')), data);
 }
 
+export interface ContributionMeta {
+  eventId?: string;
+  guestName?: string;
+  kind?: string;
+  mime?: string;
+  size?: number;
+}
+
+/** Dev-mode contribution ledger. Replaced by the Supabase contributions
+ *  table in Phase 3 — r2 mode records nothing until then. */
+async function recordContribution(key: string, meta: ContributionMeta) {
+  if (!meta.eventId) return;
+  await mkdir(UPLOADS_ROOT, { recursive: true });
+  await appendFile(
+    path.join(UPLOADS_ROOT, 'contributions.ndjson'),
+    JSON.stringify({
+      eventId: meta.eventId,
+      guestName: meta.guestName ?? null,
+      kind: meta.kind,
+      key,
+      mime: meta.mime,
+      size: meta.size,
+      at: new Date().toISOString(),
+    }) + '\n'
+  );
+}
+
 export async function completeUpload(input: {
   mode: 'local' | 'r2';
   uploadId: string;
   key: string;
   single: boolean;
   parts: { partNumber: number; etag?: string }[];
+  meta?: ContributionMeta;
 }): Promise<{ location: string }> {
   if (!KEY_RE.test(input.key)) throw new Error('Invalid key');
 
@@ -160,6 +188,7 @@ export async function completeUpload(input: {
     await mkdir(path.dirname(dest), { recursive: true });
     await writeFile(dest, Buffer.concat(buffers));
     await rm(dir, { recursive: true, force: true });
+    await recordContribution(input.key, input.meta ?? {});
     return { location: dest };
   }
 

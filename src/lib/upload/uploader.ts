@@ -61,13 +61,20 @@ class UploadQueue {
     for (const cb of this.listeners) cb();
   }
 
-  async enqueue(blob: Blob, kind: UploadKind, filename: string) {
+  async enqueue(
+    blob: Blob,
+    kind: UploadKind,
+    filename: string,
+    meta?: { eventId?: string; guestName?: string }
+  ) {
     const item: QueuedUpload = {
       id: crypto.randomUUID(),
       kind,
       filename,
       mime: blob.type || 'application/octet-stream',
       size: blob.size,
+      eventId: meta?.eventId,
+      guestName: meta?.guestName,
       blob,
       status: 'queued',
       progress: 0,
@@ -216,6 +223,10 @@ class UploadQueue {
           mime: fresh.mime,
           single: session.single,
           parts: session.completedParts,
+          kind: fresh.kind,
+          size: fresh.size,
+          eventId: fresh.eventId,
+          guestName: fresh.guestName,
         }),
       }
     );

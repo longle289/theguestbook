@@ -25,6 +25,9 @@ export interface QueuedUpload {
   filename: string;
   mime: string;
   size: number;
+  /** Event + guest attribution (guest capture flow; absent on the spike page) */
+  eventId?: string;
+  guestName?: string;
   /** Cleared once the upload completes to free space */
   blob: Blob | null;
   status: UploadStatus;

@@ -9,12 +9,18 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
   }
-  const { key, single, parts, mode } = body as {
-    key?: string;
-    single?: boolean;
-    mode?: string;
-    parts?: { partNumber: number; etag?: string }[];
-  };
+  const { key, single, parts, mode, kind, mime, size, eventId, guestName } =
+    body as {
+      key?: string;
+      single?: boolean;
+      mode?: string;
+      parts?: { partNumber: number; etag?: string }[];
+      kind?: string;
+      mime?: string;
+      size?: number;
+      eventId?: string;
+      guestName?: string;
+    };
   if (typeof key !== 'string' || mode !== STORAGE_MODE) {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
@@ -25,6 +31,14 @@ export async function POST(req: Request, { params }: Ctx) {
       key,
       single: Boolean(single),
       parts: Array.isArray(parts) ? parts : [],
+      meta: {
+        eventId: typeof eventId === 'string' ? eventId.slice(0, 60) : undefined,
+        guestName:
+          typeof guestName === 'string' ? guestName.slice(0, 80) : undefined,
+        kind: typeof kind === 'string' ? kind.slice(0, 10) : undefined,
+        mime: typeof mime === 'string' ? mime.slice(0, 80) : undefined,
+        size: typeof size === 'number' ? size : undefined,
+      },
     });
     return NextResponse.json({ ok: true, ...result });
   } catch (e) {
