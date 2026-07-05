@@ -65,7 +65,7 @@ class UploadQueue {
     blob: Blob,
     kind: UploadKind,
     filename: string,
-    meta?: { eventId?: string; guestName?: string }
+    meta?: { eventId?: string; guestName?: string; thumb?: string }
   ) {
     const item: QueuedUpload = {
       id: crypto.randomUUID(),
@@ -75,6 +75,7 @@ class UploadQueue {
       size: blob.size,
       eventId: meta?.eventId,
       guestName: meta?.guestName,
+      thumb: meta?.thumb,
       blob,
       status: 'queued',
       progress: 0,

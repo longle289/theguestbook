@@ -12,6 +12,7 @@ import {
 } from '@/lib/upload/mime';
 
 export type RecorderStage = 'idle' | 'live' | 'recording' | 'preview';
+export type Facing = 'user' | 'environment';
 
 export function useRecorder(kind: 'video' | 'audio', maxSeconds: number) {
   const [stage, setStage] = useState<RecorderStage>('idle');
@@ -19,6 +20,9 @@ export function useRecorder(kind: 'video' | 'audio', maxSeconds: number) {
   const [seconds, setSeconds] = useState(0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  // Video messages default to the selfie camera — guests are talking to
+  // the couple, not filming the room. Flippable while live.
+  const [facing, setFacing] = useState<Facing>('user');
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const blobRef = useRef<Blob | null>(null);
@@ -45,12 +49,12 @@ export function useRecorder(kind: 'video' | 'audio', maxSeconds: number) {
     };
   }, [previewUrl]);
 
-  async function openCamera() {
+  async function openCamera(face: Facing = facing) {
     setError(null);
     try {
       const s = await navigator.mediaDevices.getUserMedia(
         kind === 'video'
-          ? { video: { facingMode: 'environment' }, audio: true }
+          ? { video: { facingMode: face }, audio: true }
           : { audio: true }
       );
       setStream(s);
@@ -122,6 +126,15 @@ export function useRecorder(kind: 'video' | 'audio', maxSeconds: number) {
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
   }
 
+  /** Swap front/back camera — only while previewing live, not mid-recording. */
+  async function flip() {
+    if (kind !== 'video' || stage !== 'live') return;
+    const next: Facing = facing === 'user' ? 'environment' : 'user';
+    setFacing(next);
+    stopStream();
+    await openCamera(next);
+  }
+
   function reset() {
     stopStream();
     setPreviewUrl(null);
@@ -136,10 +149,12 @@ export function useRecorder(kind: 'video' | 'audio', maxSeconds: number) {
     seconds,
     previewUrl,
     stream,
+    facing,
     blob: blobRef,
     start,
     record,
     stop,
     reset,
+    flip,
   };
 }

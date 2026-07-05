@@ -28,6 +28,8 @@ export interface QueuedUpload {
   /** Event + guest attribution (guest capture flow; absent on the spike page) */
   eventId?: string;
   guestName?: string;
+  /** Tiny data-URL preview for the "your memories" strip (photos only) */
+  thumb?: string;
   /** Cleared once the upload completes to free space */
   blob: Blob | null;
   status: UploadStatus;

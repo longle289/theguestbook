@@ -13,10 +13,28 @@ import { useUploadQueue } from '@/lib/upload/useUploadQueue';
 import { useRecorder } from '@/lib/capture/useRecorder';
 import { extForMime } from '@/lib/upload/mime';
 
-type View = 'home' | 'video' | 'voice';
+type View = 'home' | 'video' | 'voice' | 'photo';
 
 const VIDEO_MAX_S = 15;
 const VOICE_MAX_S = 60;
+
+/** Tiny JPEG data-URL for the "your memories" strip. Best-effort — some
+ *  formats (HEIC on non-Safari) won't decode; we just skip the thumb. */
+async function makeThumb(file: Blob): Promise<string | undefined> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const max = 144;
+    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return canvas.toDataURL('image/jpeg', 0.7);
+  } catch {
+    return undefined;
+  }
+}
 
 /* ---------- shared bits ---------------------------------------------- */
 
@@ -63,6 +81,97 @@ function UploadStrip({ eventId }: { eventId: string }) {
       ) : (
         <>✨ All {done.length} of your memories are saved.</>
       )}
+    </div>
+  );
+}
+
+/* ---------- your memories + guestbook activity ------------------------ */
+
+function MyMemories({ eventId }: { eventId: string }) {
+  const items = useUploadQueue().filter((i) => i.eventId === eventId);
+  if (items.length === 0) return null;
+  const icon: Record<string, string> = { photo: '📷', video: '🎬', audio: '🎙️' };
+  return (
+    <div className="rounded-3xl border border-ink/5 bg-white p-4 shadow-sm">
+      <p className="text-sm font-semibold">Your memories ({items.length})</p>
+      <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        {items.map((i) => (
+          <div
+            key={i.id}
+            className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-ink/10 bg-blush"
+            title={`${i.kind} — ${i.status}`}
+          >
+            {i.thumb ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={i.thumb} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center text-xl">
+                {icon[i.kind]}
+              </span>
+            )}
+            <span
+              className={`absolute bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[9px] text-white ${
+                i.status === 'done'
+                  ? 'bg-green-500'
+                  : i.status === 'error'
+                    ? 'bg-red-500'
+                    : 'bg-stone'
+              }`}
+            >
+              {i.status === 'done' ? '✓' : i.status === 'error' ? '!' : '…'}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+interface Activity {
+  count: number;
+  names: string[];
+}
+
+function ActivityCard({
+  code,
+  revealLabel,
+  doneCount,
+}: {
+  code: string;
+  revealLabel: string;
+  doneCount: number;
+}) {
+  const [activity, setActivity] = useState<Activity | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/e/${encodeURIComponent(code)}/activity`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((a) => {
+        if (!cancelled && a) setActivity(a);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [code, doneCount]);
+
+  if (!activity || activity.count === 0) return null;
+  const others =
+    activity.names.length > 0
+      ? activity.names.slice(0, 3).join(', ') +
+        (activity.count > 3 ? ` +${activity.count - 3} more` : '')
+      : 'the first few guests';
+  return (
+    <div className="rounded-3xl bg-ink p-5 text-white">
+      <p className="font-display text-lg font-bold">
+        ✨ {activity.count} {activity.count === 1 ? 'memory' : 'memories'} in the
+        guestbook so far
+      </p>
+      <p className="mt-1 text-sm text-white/70">
+        From {others} — everything is sealed until{' '}
+        <span className="text-gradient font-semibold">{revealLabel}</span> 🌙
+      </p>
     </div>
   );
 }
@@ -158,12 +267,25 @@ function VideoView({
       <div className="mt-4 space-y-3">
         {(r.stage === 'live' || r.stage === 'recording') && (
           <>
-            <video
-              ref={liveRef}
-              muted
-              playsInline
-              className="aspect-[3/4] w-full rounded-2xl bg-ink object-cover"
-            />
+            <div className="relative">
+              <video
+                ref={liveRef}
+                muted
+                playsInline
+                className={`aspect-[3/4] w-full rounded-2xl bg-ink object-cover ${
+                  r.facing === 'user' ? '-scale-x-100' : ''
+                }`}
+              />
+              {r.stage === 'live' && (
+                <button
+                  onClick={r.flip}
+                  aria-label="Switch camera"
+                  className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-lg shadow-md"
+                >
+                  🔄
+                </button>
+              )}
+            </div>
             {r.stage === 'live' ? (
               <button
                 onClick={r.record}
@@ -321,6 +443,11 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
     return stored !== null ? Number(stored) : event.photoLimit;
   });
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+  const [pendingPhotoUrl, setPendingPhotoUrl] = useState<string | null>(null);
+  const doneCount = useUploadQueue().filter(
+    (i) => i.eventId === event.id && i.status === 'done'
+  ).length;
 
   useEffect(() => {
     uploadQueue.init();
@@ -331,21 +458,37 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
     setGuestName(name);
   }
 
-  async function onPhotos(files: FileList | null) {
-    if (!files || !guestName) return;
-    let left = shotsLeft;
-    for (const file of Array.from(files)) {
-      if (left <= 0) break;
-      await uploadQueue.enqueue(
-        file,
-        'photo',
-        file.name || `photo-${Date.now()}.jpg`,
-        { eventId: event.id, guestName }
-      );
-      left -= 1;
-    }
+  function onPhotoPicked(files: FileList | null) {
+    const file = files?.[0];
+    if (!file || !guestName) return;
+    setPendingPhoto(file);
+    setPendingPhotoUrl((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return URL.createObjectURL(file);
+    });
+    setView('photo');
+  }
+
+  function discardPendingPhoto() {
+    if (pendingPhotoUrl) URL.revokeObjectURL(pendingPhotoUrl);
+    setPendingPhoto(null);
+    setPendingPhotoUrl(null);
+    setView('home');
+  }
+
+  async function confirmPendingPhoto() {
+    if (!pendingPhoto || !guestName || shotsLeft <= 0) return;
+    const thumb = await makeThumb(pendingPhoto);
+    await uploadQueue.enqueue(
+      pendingPhoto,
+      'photo',
+      pendingPhoto.name || `photo-${Date.now()}.jpg`,
+      { eventId: event.id, guestName, thumb }
+    );
+    const left = shotsLeft - 1;
     localStorage.setItem(shotsKey, String(left));
     setShotsLeft(left);
+    discardPendingPhoto();
   }
 
   if (!hydrated) {
@@ -362,9 +505,48 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
         <VideoView event={event} guestName={guestName} onBack={() => setView('home')} />
       ) : view === 'voice' ? (
         <VoiceView event={event} guestName={guestName} onBack={() => setView('home')} />
+      ) : view === 'photo' && pendingPhotoUrl ? (
+        <div className="rounded-3xl border border-ink/5 bg-white p-5 shadow-sm">
+          <h2 className="font-display text-lg font-bold">📷 Looking good?</h2>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={pendingPhotoUrl}
+            alt="Your photo"
+            className="mt-4 w-full rounded-2xl object-cover"
+          />
+          <div className="mt-4 flex gap-3">
+            <button
+              onClick={confirmPendingPhoto}
+              className="bg-gradient-brand flex-1 rounded-full py-3.5 text-sm font-semibold text-white shadow-lg shadow-gold/25"
+            >
+              Add to guestbook ✨
+            </button>
+            <button
+              onClick={() => {
+                discardPendingPhoto();
+                photoInputRef.current?.click();
+              }}
+              className="rounded-full border border-ink/15 px-6 py-3.5 text-sm font-semibold"
+            >
+              Retake
+            </button>
+          </div>
+          <button
+            onClick={discardPendingPhoto}
+            className="mt-3 w-full text-center text-sm text-stone hover:text-ink"
+          >
+            Cancel
+          </button>
+        </div>
       ) : (
         <>
           <UploadStrip eventId={event.id} />
+          <MyMemories eventId={event.id} />
+          <ActivityCard
+            code={event.code}
+            revealLabel={event.revealLabel}
+            doneCount={doneCount}
+          />
 
           <div className="space-y-3">
             <button
@@ -418,18 +600,6 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
             )}
           </div>
 
-          <input
-            ref={photoInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            onChange={(e) => {
-              onPhotos(e.target.files);
-              e.target.value = '';
-            }}
-          />
-
           <p className="text-center text-xs text-stone">
             Signed in as <span className="font-semibold text-ink">{guestName}</span>{' '}
             ·{' '}
@@ -445,6 +615,19 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
           </p>
         </>
       )}
+
+      {/* Always mounted so "Retake" can re-open the camera from any view */}
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(e) => {
+          onPhotoPicked(e.target.files);
+          e.target.value = '';
+        }}
+      />
 
       <p className="text-center text-[11px] leading-relaxed text-stone/70">
         Powered by The Guestbook · Your contribution is shared only with the
