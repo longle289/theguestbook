@@ -103,6 +103,13 @@ First V1.1 feature after Phase 4, per-event **host opt-in**:
 3. **Corporate "live mode" event type** — delayed reveal matters less for
    corporate events; a live wall is a real differentiator there.
 
+**Video effects decision (2026-07-05):** video files are never re-encoded
+or baked with effects on the guest's phone. Any "frame" treatment for
+video is presentation-layer only — the keepsake card (matte frame, guest
+name, event caption) rendered around the player at preview, in the
+gallery, and in the slideshow. Photo filters/stamp bake client-side;
+video stays pristine.
+
 Explicitly rejected: **auto-posting to Facebook/social pages.** It breaks
 the delayed-reveal signature and the guest consent line ("shared only with
 the hosts' private gallery"), publishes unmoderated content in real time,

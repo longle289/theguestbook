@@ -360,12 +360,28 @@ function VideoView({
         )}
         {r.stage === 'preview' && r.previewUrl && (
           <>
-            <video
-              src={r.previewUrl}
-              controls
-              playsInline
-              className="aspect-[3/4] w-full rounded-2xl bg-ink object-cover"
-            />
+            {/* Keepsake frame — presentation only, the video file is never
+                re-encoded. The gallery renders the same card. */}
+            <div className="rounded-2xl border border-ink/10 bg-bone p-3 shadow-sm">
+              <video
+                src={r.previewUrl}
+                controls
+                playsInline
+                className="aspect-[3/4] w-full rounded-xl bg-ink object-cover"
+              />
+              <div className="flex items-center justify-between px-1 pb-1 pt-3">
+                <div>
+                  <p className="font-display text-sm font-bold">{guestName}</p>
+                  <p className="text-[11px] text-stone">
+                    A special moment · {event.title}
+                  </p>
+                </div>
+                <span className="bg-gradient-brand h-1 w-8 rounded-full" />
+              </div>
+            </div>
+            <p className="text-center text-xs text-stone">
+              This is how it&apos;ll appear in the guestbook
+            </p>
             <div className="flex gap-3">
               <button
                 onClick={save}
