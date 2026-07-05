@@ -148,8 +148,9 @@ export interface ContributionMeta {
   size?: number;
 }
 
-/** Dev-mode contribution ledger. Replaced by the Supabase contributions
- *  table in Phase 3 — r2 mode records nothing until then. */
+/** Contribution ledger on local disk — used in BOTH storage modes until
+ *  the Supabase contributions table replaces it (ephemeral on serverless,
+ *  fine for local dev against real R2). */
 async function recordContribution(key: string, meta: ContributionMeta) {
   if (!meta.eventId) return;
   await mkdir(UPLOADS_ROOT, { recursive: true });
@@ -206,5 +207,6 @@ export async function completeUpload(input: {
       })
     );
   }
+  await recordContribution(input.key, input.meta ?? {});
   return { location: `r2://${bucket()}/${input.key}` };
 }
