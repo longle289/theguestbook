@@ -6,7 +6,7 @@
 // lost to venue dead spots — guests just need to keep the tab open until
 // the status strip says everything is saved.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { EventInfo } from '@/lib/events';
 import { uploadQueue } from '@/lib/upload/uploader';
 import { useUploadQueue } from '@/lib/upload/useUploadQueue';
@@ -17,6 +17,61 @@ type View = 'home' | 'video' | 'voice' | 'photo';
 
 const VIDEO_MAX_S = 15;
 const VOICE_MAX_S = 60;
+
+/* ---------- photo filters & occasion frame ---------------------------- */
+
+const FILTERS = [
+  { key: 'original', label: 'Original', css: '' },
+  { key: 'warm', label: 'Warm', css: 'sepia(0.22) saturate(1.15) contrast(1.05)' },
+  { key: 'mono', label: 'B&W', css: 'grayscale(1) contrast(1.08)' },
+  { key: 'matte', label: 'Matte', css: 'brightness(1.05) contrast(0.94) saturate(0.85)' },
+] as const;
+type FilterKey = (typeof FILTERS)[number]['key'];
+
+/** canvas ctx.filter isn't supported everywhere (older iOS Safari) —
+ *  hide the filter row rather than bake something we can't render. */
+function supportsCanvasFilter(): boolean {
+  if (typeof document === 'undefined') return false;
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!ctx) return false;
+  ctx.filter = 'grayscale(1)';
+  return ctx.filter !== 'none';
+}
+
+/** Bake filter + occasion frame into a JPEG. EXIF orientation is applied
+ *  by createImageBitmap; output loses EXIF, which is fine for guestbook
+ *  display copies. */
+async function bakePhoto(
+  file: Blob,
+  cssFilter: string,
+  frameText: string | null
+): Promise<Blob> {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const canvas = document.createElement('canvas');
+  canvas.width = bmp.width;
+  canvas.height = bmp.height;
+  const ctx = canvas.getContext('2d')!;
+  if (cssFilter) ctx.filter = cssFilter;
+  ctx.drawImage(bmp, 0, 0);
+  ctx.filter = 'none';
+  bmp.close();
+  if (frameText) {
+    const pad = Math.round(canvas.width * 0.04);
+    const size = Math.max(22, Math.round(canvas.width * 0.036));
+    ctx.font = `600 ${size}px Georgia, 'Times New Roman', serif`;
+    ctx.fillStyle = 'rgba(255,255,255,0.94)';
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = size * 0.4;
+    ctx.shadowOffsetY = 1;
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(frameText, pad, canvas.height - pad);
+  }
+  const blob = await new Promise<Blob | null>((r) =>
+    canvas.toBlob(r, 'image/jpeg', 0.9)
+  );
+  if (!blob) throw new Error('Could not process photo');
+  return blob;
+}
 
 /** Tiny JPEG data-URL for the "your memories" strip. Best-effort — some
  *  formats (HEIC on non-Safari) won't decode; we just skip the thumb. */
@@ -259,7 +314,7 @@ function VideoView({
   return (
     <div className="rounded-3xl border border-ink/5 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold">🎬 15-second video</h2>
+        <h2 className="font-display text-lg font-bold">🎬 Capture a special moment</h2>
         <button onClick={onBack} className="text-sm font-medium text-stone hover:text-ink">
           ← Back
         </button>
@@ -445,6 +500,13 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [pendingPhotoUrl, setPendingPhotoUrl] = useState<string | null>(null);
+  const [filter, setFilter] = useState<FilterKey>('original');
+  const [frameOn, setFrameOn] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const canFilter = useMemo(() => supportsCanvasFilter(), []);
+  const frameText = `${event.title} · ${new Date(
+    event.eventDate + 'T00:00:00'
+  ).toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
   const doneCount = useUploadQueue().filter(
     (i) => i.eventId === event.id && i.status === 'done'
   ).length;
@@ -477,18 +539,38 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
   }
 
   async function confirmPendingPhoto() {
-    if (!pendingPhoto || !guestName || shotsLeft <= 0) return;
-    const thumb = await makeThumb(pendingPhoto);
-    await uploadQueue.enqueue(
-      pendingPhoto,
-      'photo',
-      pendingPhoto.name || `photo-${Date.now()}.jpg`,
-      { eventId: event.id, guestName, thumb }
-    );
-    const left = shotsLeft - 1;
-    localStorage.setItem(shotsKey, String(left));
-    setShotsLeft(left);
-    discardPendingPhoto();
+    if (!pendingPhoto || !guestName || shotsLeft <= 0 || saving) return;
+    setSaving(true);
+    try {
+      const css = FILTERS.find((f) => f.key === filter)?.css ?? '';
+      const wantsBake = (css !== '' && canFilter) || frameOn;
+      let payload: Blob = pendingPhoto;
+      let filename = pendingPhoto.name || `photo-${Date.now()}.jpg`;
+      if (wantsBake) {
+        try {
+          payload = await bakePhoto(
+            pendingPhoto,
+            canFilter ? css : '',
+            frameOn ? frameText : null
+          );
+          filename = `photo-${Date.now()}.jpg`;
+        } catch {
+          payload = pendingPhoto; // undecodable (e.g. HEIC) — send original
+        }
+      }
+      const thumb = await makeThumb(payload);
+      await uploadQueue.enqueue(payload, 'photo', filename, {
+        eventId: event.id,
+        guestName,
+        thumb,
+      });
+      const left = shotsLeft - 1;
+      localStorage.setItem(shotsKey, String(left));
+      setShotsLeft(left);
+      discardPendingPhoto();
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (!hydrated) {
@@ -508,18 +590,62 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
       ) : view === 'photo' && pendingPhotoUrl ? (
         <div className="rounded-3xl border border-ink/5 bg-white p-5 shadow-sm">
           <h2 className="font-display text-lg font-bold">📷 Looking good?</h2>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={pendingPhotoUrl}
-            alt="Your photo"
-            className="mt-4 w-full rounded-2xl object-cover"
-          />
+          <div className="relative mt-4 overflow-hidden rounded-2xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={pendingPhotoUrl}
+              alt="Your photo"
+              className="w-full object-cover"
+              style={{
+                filter: canFilter
+                  ? FILTERS.find((f) => f.key === filter)?.css
+                  : undefined,
+              }}
+            />
+            {frameOn && (
+              <span
+                className="absolute bottom-3 left-3 font-serif text-sm font-semibold text-white"
+                style={{ textShadow: '0 1px 8px rgba(0,0,0,0.55)' }}
+              >
+                {frameText}
+              </span>
+            )}
+          </div>
+
+          {canFilter && (
+            <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.key}
+                  onClick={() => setFilter(f.key)}
+                  className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                    filter === f.key
+                      ? 'bg-ink text-white'
+                      : 'border border-ink/15 text-stone hover:text-ink'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={frameOn}
+              onChange={(e) => setFrameOn(e.target.checked)}
+            />
+            Stamp with &ldquo;{frameText}&rdquo;
+          </label>
+
           <div className="mt-4 flex gap-3">
             <button
               onClick={confirmPendingPhoto}
-              className="bg-gradient-brand flex-1 rounded-full py-3.5 text-sm font-semibold text-white shadow-lg shadow-gold/25"
+              disabled={saving}
+              className="bg-gradient-brand flex-1 rounded-full py-3.5 text-sm font-semibold text-white shadow-lg shadow-gold/25 disabled:opacity-60"
             >
-              Add to guestbook ✨
+              {saving ? 'Adding…' : 'Add to guestbook ✨'}
             </button>
             <button
               onClick={() => {
@@ -576,8 +702,12 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
                   🎬
                 </span>
                 <span className="flex-1">
-                  <span className="block font-display text-lg font-bold">Record a video</span>
-                  <span className="block text-sm text-stone">15 seconds of the night</span>
+                  <span className="block font-display text-lg font-bold">
+                    Capture a special moment
+                  </span>
+                  <span className="block text-sm text-stone">
+                    15 seconds of video — a message, a toast, a dance
+                  </span>
                 </span>
               </button>
             )}
