@@ -2,23 +2,41 @@
 
 // The guest capture flow — what opens when a guest scans the event QR code.
 // Mobile-first, no account, three taps to leave a memory. Uploads ride the
-// offline-resilient queue (IndexedDB + retry), so a captured memory is never
-// lost to venue dead spots — guests just need to keep the tab open until
-// the status strip says everything is saved.
+// offline-resilient queue (IndexedDB + retry). Design rules: no OS emoji
+// as icons (SVG set in components/icons), frames are the photobooth magic,
+// photos show on the inspiration wall, video/voice stay sealed for the
+// reveal.
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { EventInfo } from '@/lib/events';
 import { uploadQueue } from '@/lib/upload/uploader';
 import { useUploadQueue } from '@/lib/upload/useUploadQueue';
 import { useRecorder } from '@/lib/capture/useRecorder';
 import { extForMime } from '@/lib/upload/mime';
+import { bakeFramedPhoto, FRAMES, type FrameId } from '@/lib/capture/frames';
+import {
+  CameraIcon,
+  CheckIcon,
+  ChevronIcon,
+  FlipIcon,
+  FoliageCorner,
+  MicIcon,
+  MoonIcon,
+  SparkleIcon,
+  VideoIcon,
+  WallIcon,
+} from '@/components/icons';
 
 type View = 'home' | 'video' | 'voice' | 'photo';
 
 const VIDEO_MAX_S = 15;
 const VOICE_MAX_S = 60;
-
-/* ---------- photo filters & occasion frame ---------------------------- */
 
 const FILTERS = [
   { key: 'original', label: 'Original', css: '' },
@@ -28,8 +46,6 @@ const FILTERS = [
 ] as const;
 type FilterKey = (typeof FILTERS)[number]['key'];
 
-/** canvas ctx.filter isn't supported everywhere (older iOS Safari) —
- *  hide the filter row rather than bake something we can't render. */
 function supportsCanvasFilter(): boolean {
   if (typeof document === 'undefined') return false;
   const ctx = document.createElement('canvas').getContext('2d');
@@ -38,43 +54,6 @@ function supportsCanvasFilter(): boolean {
   return ctx.filter !== 'none';
 }
 
-/** Bake filter + occasion frame into a JPEG. EXIF orientation is applied
- *  by createImageBitmap; output loses EXIF, which is fine for guestbook
- *  display copies. */
-async function bakePhoto(
-  file: Blob,
-  cssFilter: string,
-  frameText: string | null
-): Promise<Blob> {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const canvas = document.createElement('canvas');
-  canvas.width = bmp.width;
-  canvas.height = bmp.height;
-  const ctx = canvas.getContext('2d')!;
-  if (cssFilter) ctx.filter = cssFilter;
-  ctx.drawImage(bmp, 0, 0);
-  ctx.filter = 'none';
-  bmp.close();
-  if (frameText) {
-    const pad = Math.round(canvas.width * 0.04);
-    const size = Math.max(22, Math.round(canvas.width * 0.036));
-    ctx.font = `600 ${size}px Georgia, 'Times New Roman', serif`;
-    ctx.fillStyle = 'rgba(255,255,255,0.94)';
-    ctx.shadowColor = 'rgba(0,0,0,0.5)';
-    ctx.shadowBlur = size * 0.4;
-    ctx.shadowOffsetY = 1;
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(frameText, pad, canvas.height - pad);
-  }
-  const blob = await new Promise<Blob | null>((r) =>
-    canvas.toBlob(r, 'image/jpeg', 0.9)
-  );
-  if (!blob) throw new Error('Could not process photo');
-  return blob;
-}
-
-/** Tiny JPEG data-URL for the "your memories" strip. Best-effort — some
- *  formats (HEIC on non-Safari) won't decode; we just skip the thumb. */
 async function makeThumb(file: Blob): Promise<string | undefined> {
   try {
     const bitmap = await createImageBitmap(file);
@@ -91,7 +70,13 @@ async function makeThumb(file: Blob): Promise<string | undefined> {
   }
 }
 
-/* ---------- shared bits ---------------------------------------------- */
+/* ---------- header ------------------------------------------------------ */
+
+function monogram(title: string): string {
+  const words = title.split(/[^\p{L}]+/u).filter(Boolean);
+  if (words.length >= 2) return `${words[0][0]}·${words[1][0]}`.toUpperCase();
+  return title.slice(0, 2).toUpperCase();
+}
 
 function EventHeader({ event }: { event: EventInfo }) {
   const date = new Date(event.eventDate + 'T00:00:00');
@@ -102,79 +87,88 @@ function EventHeader({ event }: { event: EventInfo }) {
   });
   return (
     <header className="text-center">
-      <span className="bg-gradient-brand mx-auto block h-8 w-8 rounded-full" />
+      <div className="bg-gradient-brand mx-auto flex h-16 w-16 items-center justify-center rounded-full p-[2.5px] shadow-lg shadow-gold/20">
+        <span className="flex h-full w-full items-center justify-center rounded-full bg-white font-display text-lg font-bold tracking-tight">
+          {monogram(event.title)}
+        </span>
+      </div>
       <h1 className="mt-4 font-display text-4xl font-bold tracking-tight">
         {event.title}
       </h1>
       <p className="mt-1 text-sm text-stone">{dateLabel}</p>
-      <span className="mt-3 inline-block rounded-full bg-blush px-4 py-1.5 text-xs font-semibold text-gold">
-        🌙 Gallery reveals {event.revealLabel}
+      <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-ink/10 bg-white px-4 py-1.5 text-xs font-semibold shadow-sm">
+        <MoonIcon className="h-3.5 w-3.5 text-gold" />
+        Gallery reveals {event.revealLabel}
       </span>
     </header>
   );
 }
+
+/* ---------- upload status + my memories -------------------------------- */
 
 function UploadStrip({ eventId }: { eventId: string }) {
   const items = useUploadQueue().filter((i) => i.eventId === eventId);
   const pending = items.filter(
     (i) => i.status === 'queued' || i.status === 'uploading'
   );
-  const done = items.filter((i) => i.status === 'done');
-  if (items.length === 0) return null;
+  if (items.length === 0 || pending.length === 0) return null;
   return (
-    <div
-      className={`rounded-2xl px-4 py-3 text-sm font-medium ${
-        pending.length > 0 ? 'bg-sage text-ink' : 'bg-blush text-gold'
-      }`}
-    >
-      {pending.length > 0 ? (
-        <>
-          ⏳ Saving {pending.length}{' '}
-          {pending.length === 1 ? 'memory' : 'memories'}… keep this page open.
-          Bad signal? We&apos;ll finish when you&apos;re back in range.
-        </>
-      ) : (
-        <>✨ All {done.length} of your memories are saved.</>
-      )}
+    <div className="flex items-center gap-3 rounded-2xl border border-gold/20 bg-sage/60 px-4 py-3 text-sm font-medium">
+      <span className="border-ink/15 border-t-ink h-4 w-4 flex-none animate-spin rounded-full border-2" />
+      Saving {pending.length} {pending.length === 1 ? 'memory' : 'memories'} —
+      keep this page open. Bad signal? We&apos;ll finish when you&apos;re back
+      in range.
     </div>
   );
 }
 
-/* ---------- your memories + guestbook activity ------------------------ */
+function StatusBadge({ status }: { status: string }) {
+  if (status === 'done') {
+    return (
+      <span className="bg-gradient-brand absolute bottom-1 right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full p-[3px] text-white shadow-sm">
+        <CheckIcon className="h-full w-full" />
+      </span>
+    );
+  }
+  if (status === 'error') {
+    return (
+      <span className="absolute bottom-1 right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-ink text-[10px] font-bold text-white">
+        !
+      </span>
+    );
+  }
+  return (
+    <span className="absolute bottom-1 right-1 h-4.5 w-4.5 animate-pulse rounded-full border-2 border-white bg-stone/70" />
+  );
+}
 
 function MyMemories({ eventId }: { eventId: string }) {
   const items = useUploadQueue().filter((i) => i.eventId === eventId);
   if (items.length === 0) return null;
-  const icon: Record<string, string> = { photo: '📷', video: '🎬', audio: '🎙️' };
+  const icons: Record<string, React.ReactNode> = {
+    photo: <CameraIcon className="h-5 w-5 text-gold" />,
+    video: <VideoIcon className="h-5 w-5 text-gold" />,
+    audio: <MicIcon className="h-5 w-5 text-gold" />,
+  };
   return (
     <div className="rounded-3xl border border-ink/5 bg-white p-4 shadow-sm">
-      <p className="text-sm font-semibold">Your memories ({items.length})</p>
+      <p className="text-sm font-semibold">Your memories · {items.length}</p>
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
         {items.map((i) => (
           <div
             key={i.id}
-            className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-ink/10 bg-blush"
+            className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-ink/10 bg-blush/70"
             title={`${i.kind} — ${i.status}`}
           >
             {i.thumb ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={i.thumb} alt="" className="h-full w-full object-cover" />
             ) : (
-              <span className="flex h-full w-full items-center justify-center text-xl">
-                {icon[i.kind]}
+              <span className="flex h-full w-full items-center justify-center">
+                {icons[i.kind]}
               </span>
             )}
-            <span
-              className={`absolute bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[9px] text-white ${
-                i.status === 'done'
-                  ? 'bg-green-500'
-                  : i.status === 'error'
-                    ? 'bg-red-500'
-                    : 'bg-stone'
-              }`}
-            >
-              {i.status === 'done' ? '✓' : i.status === 'error' ? '!' : '…'}
-            </span>
+            <StatusBadge status={i.status} />
           </div>
         ))}
       </div>
@@ -182,12 +176,17 @@ function MyMemories({ eventId }: { eventId: string }) {
   );
 }
 
+/* ---------- the inspiration wall ---------------------------------------- */
+
 interface Activity {
   count: number;
   names: string[];
+  wall: { key: string; name: string | null }[];
 }
 
-function ActivityCard({
+const TILTS = ['-rotate-2', 'rotate-1', 'rotate-2', '-rotate-1'];
+
+function GuestbookPulse({
   code,
   revealLabel,
   doneCount,
@@ -217,21 +216,46 @@ function ActivityCard({
       ? activity.names.slice(0, 3).join(', ') +
         (activity.count > 3 ? ` +${activity.count - 3} more` : '')
       : 'the first few guests';
+
   return (
-    <div className="rounded-3xl bg-ink p-5 text-white">
-      <p className="font-display text-lg font-bold">
-        ✨ {activity.count} {activity.count === 1 ? 'memory' : 'memories'} in the
-        guestbook so far
-      </p>
-      <p className="mt-1 text-sm text-white/70">
-        From {others} — everything is sealed until{' '}
-        <span className="text-gradient font-semibold">{revealLabel}</span> 🌙
+    <div className="rounded-3xl border border-ink/5 bg-white p-5 shadow-sm">
+      <div className="flex items-center gap-2">
+        <WallIcon className="h-4.5 w-4.5 text-gold" />
+        <p className="font-display text-lg font-bold">The wall so far</p>
+      </div>
+      {activity.wall.length > 0 && (
+        <div className="mt-4 flex gap-3 overflow-x-auto pb-2 pt-1">
+          {activity.wall.map((w, i) => (
+            <figure
+              key={w.key}
+              className={`w-24 shrink-0 rounded-[3px] bg-white p-1.5 pb-4 shadow-[0_4px_16px_-4px_rgba(23,22,28,0.3)] ${TILTS[i % TILTS.length]}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/media/${w.key}`}
+                alt=""
+                loading="lazy"
+                className="h-20 w-full rounded-[2px] bg-blush object-cover"
+              />
+              {w.name && (
+                <figcaption className="mt-1 truncate text-center text-[9px] text-stone">
+                  {w.name}
+                </figcaption>
+              )}
+            </figure>
+          ))}
+        </div>
+      )}
+      <p className="mt-3 flex items-center gap-1.5 text-xs text-stone">
+        <MoonIcon className="h-3.5 w-3.5 flex-none text-gold" />
+        {activity.count} {activity.count === 1 ? 'memory' : 'memories'} from{' '}
+        {others}. Videos &amp; voice messages stay sealed until {revealLabel}.
       </p>
     </div>
   );
 }
 
-/* ---------- name gate ------------------------------------------------- */
+/* ---------- name gate ---------------------------------------------------- */
 
 function NameGate({
   event,
@@ -266,14 +290,155 @@ function NameGate({
           type="submit"
           className="bg-gradient-brand rounded-full px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-gold/25 hover:opacity-90"
         >
-          Let&apos;s go →
+          Let&apos;s go
         </button>
       </form>
     </div>
   );
 }
 
-/* ---------- capture views --------------------------------------------- */
+/* ---------- frame previews ---------------------------------------------- */
+
+const CONFETTI_PREVIEW = [
+  { top: '4%', left: '6%', c: '#e8467c', s: 5 },
+  { top: '9%', left: '86%', c: '#f59e0b', s: 4 },
+  { top: '3%', left: '46%', c: '#fff', s: 3 },
+  { top: '14%', left: '20%', c: '#f0653f', s: 3 },
+  { top: '86%', left: '10%', c: '#f59e0b', s: 4 },
+  { top: '92%', left: '55%', c: '#e8467c', s: 5 },
+  { top: '84%', left: '84%', c: '#fff', s: 4 },
+  { top: '48%', left: '4%', c: '#fdeaf2', s: 3 },
+  { top: '40%', left: '93%', c: '#e8467c', s: 3 },
+  { top: '68%', left: '95%', c: '#f59e0b', s: 3 },
+];
+
+function FramedPreview({
+  url,
+  css,
+  frame,
+  caption,
+}: {
+  url: string;
+  css?: string;
+  frame: FrameId;
+  caption: string;
+}) {
+  /* eslint-disable @next/next/no-img-element */
+  const img = (
+    <img src={url} alt="Your photo" className="w-full object-cover" style={{ filter: css }} />
+  );
+  /* eslint-enable @next/next/no-img-element */
+
+  if (frame === 'booth') {
+    return (
+      <div className="bg-white p-[4.5%] pb-0 shadow-inner">
+        {img}
+        <p className="flex h-14 items-center justify-center font-serif text-sm font-semibold italic text-ink">
+          {caption}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="relative overflow-hidden">
+      {img}
+      {frame === 'film' && (
+        <>
+          {(['top-0', 'bottom-0'] as const).map((pos) => (
+            <div
+              key={pos}
+              className={`absolute inset-x-0 ${pos} flex h-[11%] items-center justify-around bg-[#101012] px-1`}
+            >
+              {Array.from({ length: 7 }).map((_, i) => (
+                <span key={i} className="h-[42%] w-[7%] rounded-[2px] bg-[#f2f0ec]" />
+              ))}
+            </div>
+          ))}
+        </>
+      )}
+      {frame === 'confetti' && (
+        <>
+          <div className="absolute inset-[3%] rounded-lg border-2 border-white/95" />
+          {CONFETTI_PREVIEW.map((d, i) => (
+            <span
+              key={i}
+              className="absolute rounded-full"
+              style={{
+                top: d.top,
+                left: d.left,
+                width: d.s,
+                height: d.s,
+                background: d.c,
+              }}
+            />
+          ))}
+          <p
+            className="absolute bottom-[4%] left-[5%] text-xs font-bold text-white"
+            style={{ textShadow: '0 1px 6px rgba(0,0,0,0.5)' }}
+          >
+            {caption}
+          </p>
+        </>
+      )}
+      {frame === 'botanical' && (
+        <>
+          <div className="absolute inset-[2.8%] rounded-sm border-2 border-[#7d8a6f]" />
+          <div className="absolute inset-[5%] rounded-sm border border-gold/70" />
+          <FoliageCorner className="absolute left-[4.5%] top-[4.5%] w-12" />
+          <FoliageCorner className="absolute bottom-[4.5%] right-[4.5%] w-12 rotate-180" />
+          <p className="absolute bottom-[7%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/90 px-3 py-1 font-serif text-[11px] font-semibold italic text-ink">
+            {caption}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function FrameSwatch({ id }: { id: FrameId }) {
+  const base = 'h-12 w-12 rounded-lg overflow-hidden relative';
+  switch (id) {
+    case 'none':
+      return <div className={`${base} bg-[radial-gradient(circle_at_30%_25%,#fdeaf2,#f9b8d0_70%)]`} />;
+    case 'booth':
+      return (
+        <div className={`${base} bg-white p-1 pb-3 shadow-inner`}>
+          <div className="h-full w-full rounded-[2px] bg-[radial-gradient(circle_at_30%_25%,#fdeaf2,#f9b8d0_70%)]" />
+        </div>
+      );
+    case 'film':
+      return (
+        <div className={`${base} bg-[radial-gradient(circle_at_30%_25%,#fdeaf2,#f9b8d0_70%)]`}>
+          {(['top-0', 'bottom-0'] as const).map((pos) => (
+            <div key={pos} className={`absolute inset-x-0 ${pos} flex h-[22%] items-center justify-around bg-[#101012]`}>
+              {Array.from({ length: 3 }).map((_, i) => (
+                <span key={i} className="h-[40%] w-[14%] rounded-[1px] bg-[#f2f0ec]" />
+              ))}
+            </div>
+          ))}
+        </div>
+      );
+    case 'confetti':
+      return (
+        <div className={`${base} bg-[radial-gradient(circle_at_30%_25%,#fdeaf2,#f9b8d0_70%)]`}>
+          <span className="absolute left-1 top-1 h-1.5 w-1.5 rounded-full bg-gold" />
+          <span className="absolute right-1.5 top-2 h-1 w-1 rounded-full bg-white" />
+          <span className="absolute bottom-1.5 left-2 h-1 w-1 rounded-full bg-[#e8467c]" />
+          <span className="absolute bottom-2 right-1 h-1.5 w-1.5 rounded-full bg-white" />
+          <div className="absolute inset-1 rounded-md border border-white" />
+        </div>
+      );
+    case 'botanical':
+      return (
+        <div className={`${base} bg-[radial-gradient(circle_at_30%_25%,#fdeaf2,#f9b8d0_70%)]`}>
+          <div className="absolute inset-1 rounded-sm border border-[#7d8a6f]" />
+          <FoliageCorner className="absolute left-0.5 top-0.5 w-5" />
+        </div>
+      );
+  }
+}
+
+/* ---------- capture views ------------------------------------------------ */
 
 function VideoView({
   event,
@@ -314,7 +479,9 @@ function VideoView({
   return (
     <div className="rounded-3xl border border-ink/5 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold">🎬 Capture a special moment</h2>
+        <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+          <VideoIcon className="h-5 w-5 text-gold" /> A special moment
+        </h2>
         <button onClick={onBack} className="text-sm font-medium text-stone hover:text-ink">
           ← Back
         </button>
@@ -335,9 +502,9 @@ function VideoView({
                 <button
                   onClick={r.flip}
                   aria-label="Switch camera"
-                  className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-lg shadow-md"
+                  className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 p-2.5 text-ink shadow-md"
                 >
-                  🔄
+                  <FlipIcon className="h-full w-full" />
                 </button>
               )}
             </div>
@@ -360,8 +527,7 @@ function VideoView({
         )}
         {r.stage === 'preview' && r.previewUrl && (
           <>
-            {/* Keepsake frame — presentation only, the video file is never
-                re-encoded. The gallery renders the same card. */}
+            {/* Keepsake frame — presentation only; the file is never re-encoded */}
             <div className="rounded-2xl border border-ink/10 bg-bone p-3 shadow-sm">
               <video
                 src={r.previewUrl}
@@ -387,7 +553,7 @@ function VideoView({
                 onClick={save}
                 className="bg-gradient-brand flex-1 rounded-full py-3.5 text-sm font-semibold text-white shadow-lg shadow-gold/25"
               >
-                Add to guestbook ✨
+                Add to guestbook
               </button>
               <button
                 onClick={() => {
@@ -433,7 +599,9 @@ function VoiceView({
   return (
     <div className="rounded-3xl border border-ink/5 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold">🎙️ Voice message</h2>
+        <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+          <MicIcon className="h-5 w-5 text-gold" /> Voice message
+        </h2>
         <button onClick={onBack} className="text-sm font-medium text-stone hover:text-ink">
           ← Back
         </button>
@@ -450,11 +618,12 @@ function VoiceView({
         )}
         {r.stage === 'recording' && (
           <div className="flex flex-col items-center gap-4 py-2">
-            <span className="bg-gradient-brand flex h-20 w-20 animate-pulse items-center justify-center rounded-full text-3xl">
-              🎙️
+            <span className="bg-gradient-brand flex h-20 w-20 animate-pulse items-center justify-center rounded-full p-5 text-white">
+              <MicIcon className="h-full w-full" />
             </span>
             <p className="font-display text-2xl font-bold tabular-nums">
-              {r.seconds}s <span className="text-sm font-medium text-stone">/ {VOICE_MAX_S}s</span>
+              {r.seconds}s{' '}
+              <span className="text-sm font-medium text-stone">/ {VOICE_MAX_S}s</span>
             </p>
             <button
               onClick={r.stop}
@@ -472,7 +641,7 @@ function VoiceView({
                 onClick={save}
                 className="bg-gradient-brand flex-1 rounded-full py-3.5 text-sm font-semibold text-white shadow-lg shadow-gold/25"
               >
-                Add to guestbook ✨
+                Add to guestbook
               </button>
               <button
                 onClick={() => r.reset()}
@@ -489,7 +658,7 @@ function VoiceView({
   );
 }
 
-/* ---------- main ------------------------------------------------------- */
+/* ---------- main --------------------------------------------------------- */
 
 const noopSubscribe = () => () => {};
 
@@ -523,7 +692,7 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [pendingPhotoUrl, setPendingPhotoUrl] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterKey>('original');
-  const [frameOn, setFrameOn] = useState(true);
+  const [frame, setFrame] = useState<FrameId>('booth');
   const [saving, setSaving] = useState(false);
   const canFilter = useMemo(() => supportsCanvasFilter(), []);
   const frameText = `${event.title} · ${new Date(
@@ -565,15 +734,16 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
     setSaving(true);
     try {
       const css = FILTERS.find((f) => f.key === filter)?.css ?? '';
-      const wantsBake = (css !== '' && canFilter) || frameOn;
+      const wantsBake = (css !== '' && canFilter) || frame !== 'none';
       let payload: Blob = pendingPhoto;
       let filename = pendingPhoto.name || `photo-${Date.now()}.jpg`;
       if (wantsBake) {
         try {
-          payload = await bakePhoto(
+          payload = await bakeFramedPhoto(
             pendingPhoto,
             canFilter ? css : '',
-            frameOn ? frameText : null
+            frame,
+            frameText
           );
           filename = `photo-${Date.now()}.jpg`;
         } catch {
@@ -599,8 +769,13 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
     return <main className="mx-auto max-w-md px-5 py-10" />;
   }
 
+  const actionCard =
+    'flex w-full items-center gap-4 rounded-3xl border border-ink/5 bg-white p-5 text-left shadow-sm transition-transform active:scale-[0.99]';
+  const iconTile =
+    'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#fdeaf2,#fff1e2)] text-ink';
+
   return (
-    <main className="mx-auto max-w-md space-y-6 px-5 py-10">
+    <main className="mx-auto max-w-md space-y-5 px-5 py-10">
       <EventHeader event={event} />
 
       {!guestName ? (
@@ -611,63 +786,73 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
         <VoiceView event={event} guestName={guestName} onBack={() => setView('home')} />
       ) : view === 'photo' && pendingPhotoUrl ? (
         <div className="rounded-3xl border border-ink/5 bg-white p-5 shadow-sm">
-          <h2 className="font-display text-lg font-bold">📷 Looking good?</h2>
-          <div className="relative mt-4 overflow-hidden rounded-2xl">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={pendingPhotoUrl}
-              alt="Your photo"
-              className="w-full object-cover"
-              style={{
-                filter: canFilter
-                  ? FILTERS.find((f) => f.key === filter)?.css
-                  : undefined,
-              }}
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+            <SparkleIcon className="h-5 w-5 text-gold" /> Make it a keepsake
+          </h2>
+
+          <div className="mt-4 overflow-hidden rounded-2xl">
+            <FramedPreview
+              url={pendingPhotoUrl}
+              css={canFilter ? FILTERS.find((f) => f.key === filter)?.css : undefined}
+              frame={frame}
+              caption={frameText}
             />
-            {frameOn && (
-              <span
-                className="absolute bottom-3 left-3 font-serif text-sm font-semibold text-white"
-                style={{ textShadow: '0 1px 8px rgba(0,0,0,0.55)' }}
+          </div>
+
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-stone">
+            Frame
+          </p>
+          <div className="mt-2 flex gap-3 overflow-x-auto pb-1">
+            {FRAMES.map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setFrame(f.id)}
+                className={`flex shrink-0 flex-col items-center gap-1.5 rounded-xl p-1.5 transition-colors ${
+                  frame === f.id ? 'bg-blush' : 'hover:bg-bone'
+                }`}
               >
-                {frameText}
-              </span>
-            )}
+                <span
+                  className={`rounded-lg ${
+                    frame === f.id ? 'ring-2 ring-gold ring-offset-1' : ''
+                  }`}
+                >
+                  <FrameSwatch id={f.id} />
+                </span>
+                <span className="text-[10px] font-semibold">{f.label}</span>
+              </button>
+            ))}
           </div>
 
           {canFilter && (
-            <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  onClick={() => setFilter(f.key)}
-                  className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    filter === f.key
-                      ? 'bg-ink text-white'
-                      : 'border border-ink/15 text-stone hover:text-ink'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <>
+              <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-stone">
+                Filter
+              </p>
+              <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.key}
+                    onClick={() => setFilter(f.key)}
+                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                      filter === f.key
+                        ? 'bg-ink text-white'
+                        : 'border border-ink/15 text-stone hover:text-ink'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </>
           )}
 
-          <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={frameOn}
-              onChange={(e) => setFrameOn(e.target.checked)}
-            />
-            Stamp with &ldquo;{frameText}&rdquo;
-          </label>
-
-          <div className="mt-4 flex gap-3">
+          <div className="mt-5 flex gap-3">
             <button
               onClick={confirmPendingPhoto}
               disabled={saving}
               className="bg-gradient-brand flex-1 rounded-full py-3.5 text-sm font-semibold text-white shadow-lg shadow-gold/25 disabled:opacity-60"
             >
-              {saving ? 'Adding…' : 'Add to guestbook ✨'}
+              {saving ? 'Adding…' : 'Add to guestbook'}
             </button>
             <button
               onClick={() => {
@@ -695,13 +880,15 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
               href={`/e/${event.code}/gallery`}
               className="bg-gradient-brand block rounded-3xl p-5 text-white shadow-lg shadow-gold/25 transition-transform active:scale-[0.99]"
             >
-              <p className="font-display text-lg font-bold">✨ The gallery is open</p>
+              <p className="flex items-center gap-2 font-display text-lg font-bold">
+                <SparkleIcon className="h-5 w-5" /> The gallery is open
+              </p>
               <p className="mt-0.5 text-sm text-white/85">
                 See every photo, video and voice message →
               </p>
             </a>
           ) : (
-            <ActivityCard
+            <GuestbookPulse
               code={event.code}
               revealLabel={event.revealLabel}
               doneCount={doneCount}
@@ -712,28 +899,26 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
             <button
               onClick={() => shotsLeft > 0 && photoInputRef.current?.click()}
               disabled={shotsLeft <= 0}
-              className="flex w-full items-center gap-4 rounded-3xl border border-ink/5 bg-white p-5 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-50"
+              className={`${actionCard} disabled:opacity-50`}
             >
-              <span className="bg-blush flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl">
-                📷
+              <span className={iconTile}>
+                <CameraIcon className="h-6 w-6" />
               </span>
               <span className="flex-1">
                 <span className="block font-display text-lg font-bold">Take a photo</span>
                 <span className="block text-sm text-stone">
                   {shotsLeft > 0
-                    ? `${shotsLeft} of ${event.photoLimit} shots left — make them count`
-                    : 'All shots used — beautifully done 📸'}
+                    ? `${shotsLeft} of ${event.photoLimit} shots left — pick a frame, make it count`
+                    : 'All shots used — beautifully done'}
                 </span>
               </span>
+              <ChevronIcon className="h-4 w-4 text-stone/50" />
             </button>
 
             {event.videoEnabled && (
-              <button
-                onClick={() => setView('video')}
-                className="flex w-full items-center gap-4 rounded-3xl border border-ink/5 bg-white p-5 text-left shadow-sm transition-transform active:scale-[0.99]"
-              >
-                <span className="bg-sage flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl">
-                  🎬
+              <button onClick={() => setView('video')} className={actionCard}>
+                <span className={iconTile}>
+                  <VideoIcon className="h-6 w-6" />
                 </span>
                 <span className="flex-1">
                   <span className="block font-display text-lg font-bold">
@@ -743,23 +928,24 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
                     15 seconds of video — a message, a toast, a dance
                   </span>
                 </span>
+                <ChevronIcon className="h-4 w-4 text-stone/50" />
               </button>
             )}
 
             {event.audioEnabled && (
-              <button
-                onClick={() => setView('voice')}
-                className="flex w-full items-center gap-4 rounded-3xl border border-ink/5 bg-white p-5 text-left shadow-sm transition-transform active:scale-[0.99]"
-              >
-                <span className="bg-blush flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl">
-                  🎙️
+              <button onClick={() => setView('voice')} className={actionCard}>
+                <span className={iconTile}>
+                  <MicIcon className="h-6 w-6" />
                 </span>
                 <span className="flex-1">
-                  <span className="block font-display text-lg font-bold">Leave a voice message</span>
+                  <span className="block font-display text-lg font-bold">
+                    Leave a voice message
+                  </span>
                   <span className="block text-sm text-stone">
                     &ldquo;{event.voicePrompt}&rdquo;
                   </span>
                 </span>
+                <ChevronIcon className="h-4 w-4 text-stone/50" />
               </button>
             )}
           </div>

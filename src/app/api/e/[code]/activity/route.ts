@@ -2,9 +2,10 @@ import { NextResponse } from 'next/server';
 import { getEventByCode } from '@/lib/server/events';
 import { listContributions } from '@/lib/server/contributions';
 
-// Guest-safe activity summary: counts and first names ONLY — never media.
-// The gallery stays sealed until the reveal; this just makes the guestbook
-// feel alive ("23 memories so far"). Keyed by the unguessable event code.
+// Guest-safe activity summary. Photos appear on the inspiration wall
+// (photobooth-wall behaviour — photos are semi-public at the event
+// anyway); video and voice messages stay sealed until the reveal.
+// Keyed by the unguessable event code.
 
 export async function GET(
   _req: Request,
@@ -30,5 +31,9 @@ export async function GET(
       video: contributions.filter((c) => c.kind === 'video').length,
       audio: contributions.filter((c) => c.kind === 'audio').length,
     },
+    wall: contributions
+      .filter((c) => c.kind === 'photo')
+      .slice(0, 8)
+      .map((c) => ({ key: c.key, name: c.guestName?.trim().split(/\s+/)[0] ?? null })),
   });
 }
