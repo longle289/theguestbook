@@ -50,12 +50,20 @@ export default async function EventOverview({ params }: Props) {
             · Gallery reveals {event.revealLabel}
           </p>
         </div>
-        <Link
-          href={`/host/events/${event.id}/print`}
-          className="bg-gradient-brand rounded-full px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-gold/25 hover:opacity-90"
-        >
-          🖨️ Print table cards
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href={`/host/events/${event.id}/gallery`}
+            className="bg-gradient-brand rounded-full px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-gold/25 hover:opacity-90"
+          >
+            ✨ View gallery
+          </Link>
+          <Link
+            href={`/host/events/${event.id}/print`}
+            className="rounded-full border border-ink/15 bg-white px-6 py-3 text-sm font-semibold hover:border-ink/30"
+          >
+            🖨️ Print table cards
+          </Link>
+        </div>
       </div>
 
       <div className="mt-8 grid gap-5 lg:grid-cols-3">
@@ -96,7 +104,9 @@ export default async function EventOverview({ params }: Props) {
               </ul>
             )}
             <p className="mt-4 text-xs text-stone">
-              Gallery, playback and moderation arrive in Phase 4.
+              {event.revealMode === 'seal'
+                ? '🌙 Sealed event — the gallery unlocks for everyone at the reveal.'
+                : 'Open the gallery to play, hide or delete anything.'}
             </p>
           </div>
         </div>

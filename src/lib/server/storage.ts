@@ -13,6 +13,8 @@
 import {
   S3Client,
   PutObjectCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
   UploadPartCommand,
   CreateMultipartUploadCommand,
   CompleteMultipartUploadCommand,
@@ -138,6 +140,41 @@ export async function writeLocalPart(
   const dir = path.join(UPLOADS_ROOT, 'tmp', uploadId);
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, String(partNumber).padStart(5, '0')), data);
+}
+
+/** Where gallery/consumers read media from. Local: absolute file path.
+ *  R2: short-lived presigned GET URL. */
+export async function getMediaSource(
+  key: string
+): Promise<{ mode: 'local'; path: string } | { mode: 'r2'; url: string }> {
+  if (!KEY_RE.test(key)) throw new Error('Invalid key');
+  if (STORAGE_MODE === 'local') {
+    return { mode: 'local', path: path.join(UPLOADS_ROOT, 'media', key) };
+  }
+  const url = await getSignedUrl(
+    r2(),
+    new GetObjectCommand({ Bucket: bucket(), Key: key }),
+    { expiresIn: 3600 }
+  );
+  return { mode: 'r2', url };
+}
+
+/** Raw object stream for archive zipping (r2 mode). */
+export async function getMediaStream(key: string): Promise<NodeJS.ReadableStream | null> {
+  if (!KEY_RE.test(key)) throw new Error('Invalid key');
+  const res = await r2().send(
+    new GetObjectCommand({ Bucket: bucket(), Key: key })
+  );
+  return (res.Body as NodeJS.ReadableStream) ?? null;
+}
+
+export async function deleteMedia(key: string): Promise<void> {
+  if (!KEY_RE.test(key)) throw new Error('Invalid key');
+  if (STORAGE_MODE === 'local') {
+    await rm(path.join(UPLOADS_ROOT, 'media', key), { force: true });
+    return;
+  }
+  await r2().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
 }
 
 export interface ContributionMeta {

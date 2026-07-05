@@ -504,6 +504,12 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
     () => true,
     () => false
   );
+  // Clock read via external-store snapshot (render-pure); false during SSR.
+  const revealed = useSyncExternalStore(
+    noopSubscribe,
+    () => Date.now() >= new Date(event.revealAt).getTime(),
+    () => false
+  );
   const [guestName, setGuestName] = useState<string | null>(() =>
     typeof window === 'undefined' ? null : localStorage.getItem(nameKey)
   );
@@ -684,11 +690,23 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
         <>
           <UploadStrip eventId={event.id} />
           <MyMemories eventId={event.id} />
-          <ActivityCard
-            code={event.code}
-            revealLabel={event.revealLabel}
-            doneCount={doneCount}
-          />
+          {revealed ? (
+            <a
+              href={`/e/${event.code}/gallery`}
+              className="bg-gradient-brand block rounded-3xl p-5 text-white shadow-lg shadow-gold/25 transition-transform active:scale-[0.99]"
+            >
+              <p className="font-display text-lg font-bold">✨ The gallery is open</p>
+              <p className="mt-0.5 text-sm text-white/85">
+                See every photo, video and voice message →
+              </p>
+            </a>
+          ) : (
+            <ActivityCard
+              code={event.code}
+              revealLabel={event.revealLabel}
+              doneCount={doneCount}
+            />
+          )}
 
           <div className="space-y-3">
             <button

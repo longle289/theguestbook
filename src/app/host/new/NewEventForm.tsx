@@ -22,6 +22,7 @@ export default function NewEventForm() {
     photoLimit: 12,
     videoEnabled: true,
     audioEnabled: true,
+    sealUntilReveal: false,
   });
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
@@ -137,6 +138,23 @@ export default function NewEventForm() {
           🎙️ Voice messages
         </label>
       </div>
+
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-blush/50 p-4 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={form.sealUntilReveal}
+          onChange={(e) => set("sealUntilReveal", e.target.checked)}
+        />
+        <span>
+          <span className="font-semibold">🌙 Seal it until the reveal — no peeking for us either</span>
+          <span className="mt-0.5 block text-stone">
+            The full surprise: you wait for the reveal along with everyone
+            else. Leave off to see memories as they arrive and moderate as
+            you go. You can break the seal anytime.
+          </span>
+        </span>
+      </label>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
