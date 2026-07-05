@@ -88,7 +88,27 @@ This is both a settings requirement and a marketing feature.
 - **Phase 3 — Host flow**: event creation, QR + printable card generation, dashboard, Stripe + Afterpay.
 - **Phase 4 — Reveal & gallery**: reveal logic + no-peeking toggle, playable voice/video cards, moderation, archive downloads, Stream→R2 lifecycle job.
 - **Phase 5 — Remaining SEO pages**: all `/events/*`, remaining `/vs/*`, blog cluster, schema markup (Product, FAQPage, LocalBusiness, Review), Core Web Vitals pass.
-- **Phase 6 — Launch + V1.1**: live slideshow mode first, then AI culling, face grouping, photobook upsell.
+- **Phase 6 — Launch + V1.1**: live modes first (see below), then AI culling, face grouping, photobook upsell.
+
+## Live modes (V1.1 priority, decided 2026-07-05)
+
+First V1.1 feature after Phase 4, per-event **host opt-in**:
+
+1. **Live slideshow at the venue** — a screen/projector URL cycling photos
+   as they upload. Feeds the room's energy; every event it runs at
+   advertises the product to 100+ guests. Free on all tiers (marketing).
+2. **Private live-feed link** — unlisted "watch tonight live" URL for
+   remote family, or for corporate hosts to put on a screen. Same feature
+   underneath; no public exposure.
+3. **Corporate "live mode" event type** — delayed reveal matters less for
+   corporate events; a live wall is a real differentiator there.
+
+Explicitly rejected: **auto-posting to Facebook/social pages.** It breaks
+the delayed-reveal signature and the guest consent line ("shared only with
+the hosts' private gallery"), publishes unmoderated content in real time,
+and carries heavy Meta App Review overhead. Post-reveal, a host-controlled
+"share highlights" button (moderated, hand-picked items) is fine and can
+ride along later.
 
 ## Open items (not blocking)
 
