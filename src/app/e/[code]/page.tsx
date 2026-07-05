@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getEventByCode } from '@/lib/events';
+import { getEventByCode } from '@/lib/server/events';
 import GuestExperience from '@/components/capture/GuestExperience';
 
 // Guest-facing capture page — the QR code on every table points here.
