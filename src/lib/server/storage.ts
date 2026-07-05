@@ -153,19 +153,25 @@ export interface ContributionMeta {
  *  fine for local dev against real R2). */
 async function recordContribution(key: string, meta: ContributionMeta) {
   if (!meta.eventId) return;
-  await mkdir(UPLOADS_ROOT, { recursive: true });
-  await appendFile(
-    path.join(UPLOADS_ROOT, 'contributions.ndjson'),
-    JSON.stringify({
-      eventId: meta.eventId,
-      guestName: meta.guestName ?? null,
-      kind: meta.kind,
-      key,
-      mime: meta.mime,
-      size: meta.size,
-      at: new Date().toISOString(),
-    }) + '\n'
-  );
+  try {
+    await mkdir(UPLOADS_ROOT, { recursive: true });
+    await appendFile(
+      path.join(UPLOADS_ROOT, 'contributions.ndjson'),
+      JSON.stringify({
+        eventId: meta.eventId,
+        guestName: meta.guestName ?? null,
+        kind: meta.kind,
+        key,
+        mime: meta.mime,
+        size: meta.size,
+        at: new Date().toISOString(),
+      }) + '\n'
+    );
+  } catch (e) {
+    // Serverless fs is read-only — never fail a guest's upload over the
+    // dev ledger. The media itself is already safe in R2.
+    console.warn('contribution ledger write skipped:', e);
+  }
 }
 
 export async function completeUpload(input: {
