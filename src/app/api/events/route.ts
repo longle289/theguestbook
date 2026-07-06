@@ -36,8 +36,9 @@ export async function POST(req: Request) {
   if (typeof revealLabel !== 'string' || !revealLabel.trim() || revealLabel.length > 60) {
     return NextResponse.json({ error: 'Invalid reveal time' }, { status: 400 });
   }
+  // 0 (or omitted) = unlimited photos; positive = per-guest shot counter
   const limit =
-    typeof photoLimit === 'number' && photoLimit >= 5 && photoLimit <= 50
+    typeof photoLimit === 'number' && photoLimit >= 0 && photoLimit <= 100
       ? Math.round(photoLimit)
       : undefined;
 

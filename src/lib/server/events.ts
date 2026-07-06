@@ -19,7 +19,8 @@ const DEMO_EVENT: EventInfo = {
   // In the past so the demo gallery is open for testing.
   revealAt: '2026-07-01T07:00:00.000Z',
   revealMode: 'peek',
-  photoLimit: 12,
+  photoLimit: 0, // 0 = unlimited
+
   videoEnabled: true,
   audioEnabled: true,
   voicePrompt: 'Say something to Sarah & Tom',
@@ -120,7 +121,7 @@ export async function createEvent(input: {
     revealLabel: input.revealLabel,
     revealAt: computeRevealAt(input.eventDate, input.revealLabel, now),
     revealMode: input.sealUntilReveal ? 'seal' : 'peek',
-    photoLimit: input.photoLimit ?? 12,
+    photoLimit: input.photoLimit ?? 0, // 0 = unlimited
     videoEnabled: input.videoEnabled ?? true,
     audioEnabled: input.audioEnabled ?? true,
     voicePrompt: input.voicePrompt || `Say something to ${input.title}`,

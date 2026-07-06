@@ -19,7 +19,7 @@ export default function NewEventForm() {
     eventDate: "",
     revealLabel: REVEAL_OPTIONS[0],
     voicePrompt: "",
-    photoLimit: 12,
+    photoLimit: 0, // unlimited
     videoEnabled: true,
     audioEnabled: true,
     sealUntilReveal: false,
@@ -109,33 +109,22 @@ export default function NewEventForm() {
         />
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-3">
-        <div>
-          <label className="mb-1.5 block text-sm font-semibold">Photo shots per guest</label>
-          <input
-            type="number"
-            min={5}
-            max={50}
-            value={form.photoLimit}
-            onChange={(e) => set("photoLimit", Number(e.target.value))}
-            className={inputCls}
-          />
-        </div>
-        <label className="flex items-center gap-2.5 pt-6 text-sm font-medium">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <label className="flex items-center gap-2.5 text-sm font-medium">
           <input
             type="checkbox"
             checked={form.videoEnabled}
             onChange={(e) => set("videoEnabled", e.target.checked)}
           />
-          🎬 Video messages
+          Video messages
         </label>
-        <label className="flex items-center gap-2.5 pt-6 text-sm font-medium">
+        <label className="flex items-center gap-2.5 text-sm font-medium">
           <input
             type="checkbox"
             checked={form.audioEnabled}
             onChange={(e) => set("audioEnabled", e.target.checked)}
           />
-          🎙️ Voice messages
+          Voice messages
         </label>
       </div>
 

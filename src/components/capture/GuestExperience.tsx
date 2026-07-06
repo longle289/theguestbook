@@ -142,22 +142,50 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+interface PreviewTarget {
+  kind: string;
+  url: string;
+  revoke: boolean;
+  guestName?: string;
+}
+
 function MyMemories({ eventId }: { eventId: string }) {
   const items = useUploadQueue().filter((i) => i.eventId === eventId);
+  const [preview, setPreview] = useState<PreviewTarget | null>(null);
+
   if (items.length === 0) return null;
   const icons: Record<string, React.ReactNode> = {
     photo: <CameraIcon className="h-5 w-5 text-gold" />,
     video: <VideoIcon className="h-5 w-5 text-gold" />,
     audio: <MicIcon className="h-5 w-5 text-gold" />,
   };
+
+  function open(i: (typeof items)[number]) {
+    // Full quality once uploaded; the local blob while still in flight.
+    if (i.status === 'done' && i.session?.key) {
+      setPreview({ kind: i.kind, url: `/api/media/${i.session.key}`, revoke: false });
+    } else if (i.blob) {
+      setPreview({ kind: i.kind, url: URL.createObjectURL(i.blob), revoke: true });
+    } else if (i.thumb) {
+      setPreview({ kind: i.kind, url: i.thumb, revoke: false });
+    }
+  }
+
+  function close() {
+    if (preview?.revoke) URL.revokeObjectURL(preview.url);
+    setPreview(null);
+  }
+
   return (
     <div className="rounded-3xl border border-ink/5 bg-white p-4 shadow-sm">
       <p className="text-sm font-semibold">Your memories · {items.length}</p>
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
         {items.map((i) => (
-          <div
+          <button
             key={i.id}
-            className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-ink/10 bg-blush/70"
+            onClick={() => open(i)}
+            aria-label={`Preview your ${i.kind}`}
+            className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-ink/10 bg-blush/70 transition-transform active:scale-95"
             title={`${i.kind} — ${i.status}`}
           >
             {i.thumb ? (
@@ -169,9 +197,52 @@ function MyMemories({ eventId }: { eventId: string }) {
               </span>
             )}
             <StatusBadge status={i.status} />
-          </div>
+          </button>
         ))}
       </div>
+
+      {preview && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-ink/95 p-5"
+          onClick={close}
+        >
+          <button
+            onClick={close}
+            aria-label="Close preview"
+            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-xl text-white"
+          >
+            ×
+          </button>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md">
+            {preview.kind === 'photo' && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={preview.url}
+                alt="Your memory"
+                className="max-h-[78vh] w-full rounded-2xl object-contain"
+              />
+            )}
+            {preview.kind === 'video' && (
+              <video
+                src={preview.url}
+                controls
+                playsInline
+                autoPlay
+                className="max-h-[78vh] w-full rounded-2xl bg-black"
+              />
+            )}
+            {preview.kind === 'audio' && (
+              <div className="rounded-3xl bg-white p-6 text-center">
+                <span className="bg-gradient-brand mx-auto flex h-16 w-16 items-center justify-center rounded-full p-4 text-white">
+                  <MicIcon className="h-full w-full" />
+                </span>
+                <audio src={preview.url} controls autoPlay className="mt-5 w-full" />
+              </div>
+            )}
+          </div>
+          <p className="mt-4 text-sm text-white/60">Tap anywhere to close</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -729,8 +800,11 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
     setView('home');
   }
 
+  const unlimited = event.photoLimit <= 0;
+
   async function confirmPendingPhoto() {
-    if (!pendingPhoto || !guestName || shotsLeft <= 0 || saving) return;
+    if (!pendingPhoto || !guestName || saving) return;
+    if (!unlimited && shotsLeft <= 0) return;
     setSaving(true);
     try {
       const css = FILTERS.find((f) => f.key === filter)?.css ?? '';
@@ -756,9 +830,11 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
         guestName,
         thumb,
       });
-      const left = shotsLeft - 1;
-      localStorage.setItem(shotsKey, String(left));
-      setShotsLeft(left);
+      if (!unlimited) {
+        const left = shotsLeft - 1;
+        localStorage.setItem(shotsKey, String(left));
+        setShotsLeft(left);
+      }
       discardPendingPhoto();
     } finally {
       setSaving(false);
@@ -897,8 +973,10 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
 
           <div className="space-y-3">
             <button
-              onClick={() => shotsLeft > 0 && photoInputRef.current?.click()}
-              disabled={shotsLeft <= 0}
+              onClick={() =>
+                (unlimited || shotsLeft > 0) && photoInputRef.current?.click()
+              }
+              disabled={!unlimited && shotsLeft <= 0}
               className={`${actionCard} disabled:opacity-50`}
             >
               <span className={iconTile}>
@@ -907,9 +985,11 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
               <span className="flex-1">
                 <span className="block font-display text-lg font-bold">Take a photo</span>
                 <span className="block text-sm text-stone">
-                  {shotsLeft > 0
-                    ? `${shotsLeft} of ${event.photoLimit} shots left — pick a frame, make it count`
-                    : 'All shots used — beautifully done'}
+                  {unlimited
+                    ? 'Snap away — pick a frame, make it a keepsake'
+                    : shotsLeft > 0
+                      ? `${shotsLeft} of ${event.photoLimit} shots left — pick a frame, make it count`
+                      : 'All shots used — beautifully done'}
                 </span>
               </span>
               <ChevronIcon className="h-4 w-4 text-stone/50" />
