@@ -3,15 +3,47 @@
 // set for every event; host-curated / fully custom frames become part of
 // the Premium branding tier.
 
-export type FrameId = 'none' | 'booth' | 'film' | 'confetti' | 'botanical';
+export type FrameId =
+  | 'none'
+  | 'script'
+  | 'wreath'
+  | 'deco'
+  | 'booth'
+  | 'film'
+  | 'confetti'
+  | 'botanical';
 
 export const FRAMES: { id: FrameId; label: string }[] = [
   { id: 'none', label: 'Clean' },
+  { id: 'script', label: 'Signature' },
+  { id: 'wreath', label: 'Wreath' },
   { id: 'booth', label: 'Photo booth' },
+  { id: 'deco', label: 'Gatsby' },
   { id: 'film', label: 'Film strip' },
   { id: 'confetti', label: 'Confetti' },
   { id: 'botanical', label: 'Botanical' },
 ];
+
+/** Resolve the loaded script webfont's real family name (next/font scopes
+ *  it) and make sure it's ready before canvas text is drawn. */
+let scriptFamilyCache: string | null = null;
+function scriptFamily(): string {
+  if (scriptFamilyCache) return scriptFamilyCache;
+  const el = document.createElement('span');
+  el.style.fontFamily = 'var(--font-script)';
+  document.body.appendChild(el);
+  scriptFamilyCache = getComputedStyle(el).fontFamily || 'cursive';
+  el.remove();
+  return scriptFamilyCache;
+}
+
+async function ensureFont(spec: string): Promise<void> {
+  try {
+    await document.fonts.load(spec);
+  } catch {
+    /* fall back to whatever renders */
+  }
+}
 
 const INK = '#17161c';
 const GOLD = '#b8985a';
@@ -101,13 +133,119 @@ function drawFoliage(
   ctx.restore();
 }
 
+/** Big script names + small letter-spaced date — the classic wedding
+ *  geofilter composition. Shared by Signature and Wreath. */
+async function drawScriptNames(
+  ctx: CanvasRenderingContext2D,
+  iw: number,
+  ih: number,
+  title: string,
+  date: string,
+  baselineY: number
+) {
+  const fam = scriptFamily();
+  const titleSize = Math.round(iw * 0.115);
+  await ensureFont(`400 ${titleSize}px ${fam}`);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = titleSize * 0.22;
+  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `400 ${titleSize}px ${fam}`;
+  ctx.fillText(title, iw / 2, baselineY, iw * 0.92);
+  ctx.shadowBlur = titleSize * 0.15;
+  const dateSize = Math.max(16, Math.round(iw * 0.026));
+  ctx.font = `600 ${dateSize}px system-ui, sans-serif`;
+  try {
+    // letter-spaced small caps; ignored where unsupported
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
+      `${Math.round(dateSize * 0.35)}px`;
+  } catch { /* older engines */ }
+  ctx.fillText(date.toUpperCase(), iw / 2, baselineY + dateSize * 2.1);
+  try {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px';
+  } catch { /* older engines */ }
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+}
+
+/** One laurel branch curving up from (0,0) — mirror with scale(-1,1). */
+function drawLaurelBranch(ctx: CanvasRenderingContext2D, len: number) {
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = Math.max(2, len * 0.02);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(len * 0.55, -len * 0.1, len * 0.92, -len * 0.52);
+  ctx.stroke();
+  const leaves = 6;
+  for (let i = 1; i <= leaves; i++) {
+    const t = i / (leaves + 1);
+    const x = 2 * (1 - t) * t * (len * 0.55) + t * t * (len * 0.92);
+    const y = 2 * (1 - t) * t * (-len * 0.1) + t * t * (-len * 0.52);
+    const angle = -0.2 - t * 0.9;
+    const leafLen = len * 0.16 * (1 - t * 0.35);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle + (side * Math.PI) / 3.2);
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath();
+      ctx.ellipse(leafLen / 2, 0, leafLen / 2, leafLen / 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.fillStyle = GOLD;
+  ctx.beginPath();
+  ctx.arc(len * 0.92, -len * 0.52, Math.max(3, len * 0.03), 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** Art-deco corner bracket at origin pointing inward; rotate for corners. */
+function drawDecoCorner(ctx: CanvasRenderingContext2D, size: number) {
+  ctx.strokeStyle = GOLD;
+  ctx.lineCap = 'square';
+  ctx.lineWidth = Math.max(3, size * 0.055);
+  ctx.beginPath();
+  ctx.moveTo(0, size);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(size, 0);
+  ctx.stroke();
+  ctx.lineWidth = Math.max(1.5, size * 0.028);
+  const inset = size * 0.18;
+  ctx.beginPath();
+  ctx.moveTo(inset, size * 0.72);
+  ctx.lineTo(inset, inset);
+  ctx.lineTo(size * 0.72, inset);
+  ctx.stroke();
+  // fan detail
+  ctx.lineWidth = Math.max(1.5, size * 0.028);
+  for (const a of [0.25, 0.5, 0.75]) {
+    ctx.beginPath();
+    ctx.moveTo(inset * 1.9, inset * 1.9);
+    ctx.lineTo(
+      inset * 1.9 + Math.cos((a * Math.PI) / 2) * size * 0.26,
+      inset * 1.9 + Math.sin((a * Math.PI) / 2) * size * 0.26
+    );
+    ctx.stroke();
+  }
+}
+
+export interface FrameText {
+  title: string;
+  date: string;
+}
+
 /** Decode, apply filter, draw the chosen frame, return a JPEG blob. */
 export async function bakeFramedPhoto(
   file: Blob,
   cssFilter: string,
   frame: FrameId,
-  caption: string
+  text: FrameText
 ): Promise<Blob> {
+  const caption = `${text.title} · ${text.date}`;
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const iw = bmp.width;
   const ih = bmp.height;
@@ -145,6 +283,86 @@ export async function bakeFramedPhoto(
     if (cssFilter) ctx.filter = cssFilter;
     ctx.drawImage(bmp, 0, 0);
     ctx.filter = 'none';
+
+    if (frame === 'script' || frame === 'wreath') {
+      // legibility gradient behind the names
+      const gradH = ih * 0.32;
+      const grad = ctx.createLinearGradient(0, ih - gradH, 0, ih);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.42)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, ih - gradH, iw, gradH);
+
+      const baselineY = ih - ih * (frame === 'wreath' ? 0.115 : 0.085);
+      if (frame === 'wreath') {
+        const len = iw * 0.34;
+        const cy = ih - ih * 0.05;
+        ctx.save();
+        ctx.translate(iw / 2 - iw * 0.035, cy);
+        ctx.scale(-1, 1);
+        drawLaurelBranch(ctx, len);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(iw / 2 + iw * 0.035, cy);
+        drawLaurelBranch(ctx, len);
+        ctx.restore();
+      }
+      await drawScriptNames(ctx, iw, ih, text.title, text.date, baselineY);
+    }
+
+    if (frame === 'deco') {
+      const size = iw * 0.16;
+      const inset = iw * 0.045;
+      const corners: [number, number, number][] = [
+        [inset, inset, 0],
+        [iw - inset, inset, Math.PI / 2],
+        [iw - inset, ih - inset, Math.PI],
+        [inset, ih - inset, -Math.PI / 2],
+      ];
+      for (const [x, y, rot] of corners) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        drawDecoCorner(ctx, size);
+        ctx.restore();
+      }
+      // letter-spaced serif caps between gold rules, bottom centre
+      const grad = ctx.createLinearGradient(0, ih - ih * 0.24, 0, ih);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.38)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, ih - ih * 0.24, iw, ih * 0.24);
+      const tSize = Math.max(20, Math.round(iw * 0.042));
+      ctx.font = `600 ${tSize}px Georgia, 'Times New Roman', serif`;
+      try {
+        (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
+          `${Math.round(tSize * 0.3)}px`;
+      } catch { /* older engines */ }
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.shadowColor = 'rgba(0,0,0,0.4)';
+      ctx.shadowBlur = tSize * 0.3;
+      const ty = ih - ih * 0.09;
+      ctx.fillText(text.title.toUpperCase(), iw / 2, ty, iw * 0.86);
+      try {
+        (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px';
+      } catch { /* older engines */ }
+      ctx.shadowBlur = 0;
+      const dSize = Math.max(14, Math.round(iw * 0.024));
+      ctx.font = `500 ${dSize}px system-ui, sans-serif`;
+      ctx.fillText(text.date, iw / 2, ty + dSize * 1.9);
+      // gold rules either side of the title
+      const tw = Math.min(iw * 0.6, ctx.measureText(text.title).width * 2.2);
+      ctx.strokeStyle = GOLD;
+      ctx.lineWidth = Math.max(2, iw * 0.004);
+      for (const dir of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(iw / 2 + dir * (tw / 2 + iw * 0.04), ty - tSize * 0.35);
+        ctx.lineTo(iw / 2 + dir * (tw / 2 + iw * 0.12), ty - tSize * 0.35);
+        ctx.stroke();
+      }
+    }
 
     if (frame === 'film') {
       const bar = Math.round(ih * 0.11);

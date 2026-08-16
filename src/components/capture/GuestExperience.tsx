@@ -387,13 +387,16 @@ function FramedPreview({
   url,
   css,
   frame,
-  caption,
+  title,
+  date,
 }: {
   url: string;
   css?: string;
   frame: FrameId;
-  caption: string;
+  title: string;
+  date: string;
 }) {
+  const caption = `${title} · ${date}`;
   /* eslint-disable @next/next/no-img-element */
   const img = (
     <img src={url} alt="Your photo" className="w-full object-cover" style={{ filter: css }} />
@@ -413,6 +416,49 @@ function FramedPreview({
   return (
     <div className="relative overflow-hidden">
       {img}
+      {(frame === 'script' || frame === 'wreath' || frame === 'deco') && (
+        <div className="absolute inset-x-0 bottom-0 h-[30%] bg-gradient-to-b from-transparent to-black/45" />
+      )}
+      {(frame === 'script' || frame === 'wreath') && (
+        <div className="absolute inset-x-0 bottom-[4%] text-center text-white">
+          {frame === 'wreath' && (
+            <div className="mx-auto -mb-2 flex w-40 justify-between">
+              <FoliageCorner className="w-12 -scale-x-100 opacity-90 brightness-[3]" />
+              <FoliageCorner className="w-12 opacity-90 brightness-[3]" />
+            </div>
+          )}
+          <p
+            className="font-script text-4xl leading-tight"
+            style={{ textShadow: '0 2px 10px rgba(0,0,0,0.5)' }}
+          >
+            {title}
+          </p>
+          <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.3em]">
+            {date}
+          </p>
+        </div>
+      )}
+      {frame === 'deco' && (
+        <>
+          {(['left-[4%] top-[4%]', 'right-[4%] top-[4%] rotate-90', 'right-[4%] bottom-[4%] rotate-180', 'left-[4%] bottom-[4%] -rotate-90'] as const).map(
+            (pos) => (
+              <span
+                key={pos}
+                className={`absolute h-10 w-10 border-l-[3px] border-t-[3px] border-gold ${pos}`}
+              />
+            )
+          )}
+          <div className="absolute inset-x-0 bottom-[5%] text-center text-white">
+            <p
+              className="font-serif text-lg font-semibold uppercase tracking-[0.25em]"
+              style={{ textShadow: '0 1px 8px rgba(0,0,0,0.5)' }}
+            >
+              {title}
+            </p>
+            <p className="mt-0.5 text-[10px] tracking-[0.2em]">{date}</p>
+          </div>
+        </>
+      )}
       {frame === 'film' && (
         <>
           {(['top-0', 'bottom-0'] as const).map((pos) => (
@@ -471,6 +517,34 @@ function FrameSwatch({ id }: { id: FrameId }) {
   switch (id) {
     case 'none':
       return <div className={`${base} bg-[radial-gradient(circle_at_30%_25%,#fdeaf2,#f9b8d0_70%)]`} />;
+    case 'script':
+      return (
+        <div className={`${base} bg-[radial-gradient(circle_at_30%_25%,#fdeaf2,#f9b8d0_70%)]`}>
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-b from-transparent to-black/50" />
+          <span className="font-script absolute inset-x-0 bottom-0.5 text-center text-sm leading-none text-white">
+            Ab
+          </span>
+        </div>
+      );
+    case 'wreath':
+      return (
+        <div className={`${base} bg-[radial-gradient(circle_at_30%_25%,#fdeaf2,#f9b8d0_70%)]`}>
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-b from-transparent to-black/50" />
+          <div className="absolute inset-x-1 bottom-0.5 flex justify-between">
+            <FoliageCorner className="w-4 -scale-x-100 brightness-[3]" />
+            <FoliageCorner className="w-4 brightness-[3]" />
+          </div>
+        </div>
+      );
+    case 'deco':
+      return (
+        <div className={`${base} bg-[radial-gradient(circle_at_30%_25%,#fdeaf2,#f9b8d0_70%)]`}>
+          <span className="absolute left-1 top-1 h-3 w-3 border-l-2 border-t-2 border-gold" />
+          <span className="absolute right-1 top-1 h-3 w-3 rotate-90 border-l-2 border-t-2 border-gold" />
+          <span className="absolute bottom-1 right-1 h-3 w-3 rotate-180 border-l-2 border-t-2 border-gold" />
+          <span className="absolute bottom-1 left-1 h-3 w-3 -rotate-90 border-l-2 border-t-2 border-gold" />
+        </div>
+      );
     case 'booth':
       return (
         <div className={`${base} bg-white p-1 pb-3 shadow-inner`}>
@@ -763,12 +837,13 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [pendingPhotoUrl, setPendingPhotoUrl] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterKey>('original');
-  const [frame, setFrame] = useState<FrameId>('booth');
+  const [frame, setFrame] = useState<FrameId>('script');
   const [saving, setSaving] = useState(false);
   const canFilter = useMemo(() => supportsCanvasFilter(), []);
-  const frameText = `${event.title} · ${new Date(
-    event.eventDate + 'T00:00:00'
-  ).toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+  const dateLabel = new Date(event.eventDate + 'T00:00:00').toLocaleDateString(
+    'en-AU',
+    { day: '2-digit', month: '2-digit', year: 'numeric' }
+  );
   const doneCount = useUploadQueue().filter(
     (i) => i.eventId === event.id && i.status === 'done'
   ).length;
@@ -817,7 +892,7 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
             pendingPhoto,
             canFilter ? css : '',
             frame,
-            frameText
+            { title: event.title, date: dateLabel }
           );
           filename = `photo-${Date.now()}.jpg`;
         } catch {
@@ -871,7 +946,8 @@ export default function GuestExperience({ event }: { event: EventInfo }) {
               url={pendingPhotoUrl}
               css={canFilter ? FILTERS.find((f) => f.key === filter)?.css : undefined}
               frame={frame}
-              caption={frameText}
+              title={event.title}
+              date={dateLabel}
             />
           </div>
 

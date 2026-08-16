@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Inter } from "next/font/google";
+import { Bricolage_Grotesque, Great_Vibes, Inter } from "next/font/google";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -9,6 +9,14 @@ const bricolage = Bricolage_Grotesque({
 
 const inter = Inter({
   variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+// Script face for the geofilter-style frames (Signature/Wreath) — names
+// rendered live onto guest photos, wedding-geofilter style.
+const greatVibes = Great_Vibes({
+  variable: "--font-great-vibes",
+  weight: "400",
   subsets: ["latin"],
 });
 
@@ -35,7 +43,7 @@ export default function RootLayout({
   return (
     <html
       lang="en-AU"
-      className={`${bricolage.variable} ${inter.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${inter.variable} ${greatVibes.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-body bg-bone text-ink">
         {children}
